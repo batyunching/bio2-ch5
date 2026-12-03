@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>山頂瞭望台：重點整理｜黏土守護谷</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700&family=Noto+Sans+TC:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="css/style.css">
+<script src="https://batyunching.github.io/bio/js/account.js" data-chapter="b2ch5" data-prefix="b2ch5."></script>
+</head>
+<body data-page="summary" data-root="./" style="--uc:#9A6BC2;--uc-d:#6E4A94">
+<style>
+.mm{ display:grid; gap:16px; }
+.mm-root{ text-align:center; font:700 1.5rem var(--title); background:#9A6BC2; color:#fff; border-radius:999px; padding:12px 24px; justify-self:center; box-shadow:inset 0 -5px 0 rgba(0,0,0,.18), 0 6px 0 #6E4A94; }
+.mm-branches{ display:grid; grid-template-columns:repeat(auto-fit, minmax(280px, 1fr)); gap:16px; }
+.mm-b{ background:color-mix(in srgb, var(--bc) 16%, var(--paper)); border-radius:24px; padding:14px; box-shadow:0 5px 0 rgba(74,52,38,.12); }
+.mm-b > button{ width:100%; min-height:52px; border:none; border-radius:999px; background:var(--bc); color:#fff; font:700 1.1rem var(--title); cursor:pointer; box-shadow:inset 0 -4px 0 rgba(0,0,0,.15); }
+.mm-n{ margin-top:10px; }
+.mm-n > button{ width:100%; text-align:left; min-height:44px; border:none; border-radius:16px; padding:6px 14px; background:var(--paper); color:var(--ink); font:700 1rem var(--read); cursor:pointer; box-shadow:0 3px 0 rgba(74,52,38,.12); }
+.mm-n > button::before{ content:'＋ '; color:var(--bc); }
+.mm-n.open > button::before{ content:'－ '; }
+.mm-d{ padding:8px 14px 2px; font-size:.95rem; }
+.parks{ display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:12px; }
+.park{ border:none; border-radius:22px; padding:10px; background:var(--paper); color:var(--ink); font:700 .95rem var(--title); cursor:pointer; box-shadow:0 4px 0 rgba(74,52,38,.14); display:flex; flex-direction:column; align-items:center; gap:4px; min-height:130px; }
+.park svg{ width:64px; height:64px; }
+.park:not(.got) svg{ filter:grayscale(1) opacity(.5); }
+.park.got{ outline:3px solid var(--yad); }
+@media print{ .mm-n .mm-d[hidden]{ display:block !important; } .parks, #parkInfo{ display:none; } }
+</style>
+<main class="wrap">
+  <section class="card mt"><div class="unit-hero"><span class="stop" id="heroIc"></span><div><span class="code">重點整理｜課本 P.174～177</span><h1 style="margin:.2em 0">山頂瞭望台</h1><p>從山頂往下看，整章的重點一目了然！點每一個分支把重點展開，全部展開就能得到「整理高手」徽章。也可以按「列印學習單」印成 A4。</p>
+    <div class="btns"><button class="btn sm" id="openAll" type="button">📖 全部展開</button><button class="btn sm ghost" type="button" onclick="window.print()">🖨 列印學習單</button></div></div></div></section>
+  <section class="card mt2"><h2>🧠 心智圖重點整理</h2><div class="mm mt"><div class="mm-root">生物多樣性與生態保育</div><div class="mm-branches" id="mm"></div></div><p class="tip mt" id="mmProg"></p></section>
+  <section class="card mt2"><h2>🏞 科學漫遊：九座國家公園黏土章</h2><p class="tip">點一座國家公園，看介紹並蓋上黏土章。集滿 9 個章就能得到「公園收藏家」徽章。</p><div class="parks" id="parks"></div><div class="card soft mt" id="parkInfo"><p class="dim">點上面的國家公園。</p></div></section>
+  <section class="mt2 center"><div class="btns" style="justify-content:center"><a class="btn" href="quiz.html">🏆 去闖關總複習</a><a class="btn ghost" href="index.html">🏞 回地圖</a></div></section>
+</main>
+<script src="js/clay.js"></script>
+<script src="js/common.js"></script>
+<script>
+(function(){
+  'use strict';
+  var $ = C5.$;
+  window.TEACH_TIP = '<p>可做為第 6 節的總複習：讓學生先口頭說出每個分支的內容，再點開核對。「列印學習單」會把全部重點印出來。</p>';
+  $('heroIc').innerHTML = CLAY.svg('ping', 120, { mood:'wow' });
+  var MM = [
+    { t:'1 生物多樣性', c:'#7FB77E', n:[
+      ['遺傳多樣性', '同種個體間基因與遺傳特徵的差異。高 → 環境劇變時族群較不易滅亡。'],
+      ['物種多樣性', '一個區域中生物種類的多寡。高 → 較能抵抗危害、維持生態平衡。'],
+      ['生態系多樣性', '一個區域中生物群集與棲地種類的變化。高 → 也有利於維持遺傳與物種多樣性。'],
+      ['與人類的關係', '育種（臺茶 24 號）、藥物、園藝、工業材料、建築都仰賴生物多樣性。']
+    ] },
+    { t:'2 危機與衝擊', c:'#E07A6B', n:[
+      ['環境的過度開發', '棲地破碎化、路殺、光害、窗殺；空氣、水、土壤汙染；溫室氣體造成暖化。'],
+      ['優養化', '肥料、排泄物、清潔劑流入 → 藻類暴增遮光 → 溶氧降低 → 生物死亡，分解遺骸又耗氧。'],
+      ['生物放大作用', '具毒性、不易代謝的汙染物（鎘、汞、農藥、戴奧辛）沿食物鏈累積，愈高階濃度愈高。'],
+      ['外來物種的引入', '人為引進；適應力高、繁殖力強、缺乏天敵者成為外來入侵種。邊境檢疫：防檢署；移除：林保署。'],
+      ['生物資源的過度利用', '海底拖網破壞棲地、捕殺大象犀牛鯊魚、砍伐原生林。']
+    ] },
+    { t:'3 生態保育', c:'#79B4D9', n:[
+      ['保育現況與挑戰', '臺灣雲豹 2013 年公告滅絕；梅花鹿復育；烏來杜鵑、臺灣萍蓬草復育。保育要兼顧生物、棲地與人類生活。'],
+      ['四類保護區與法源', '自然保留區（文化資產保存法）、自然保護區（森林法）、國家公園（國家公園法）、野生動物保護區／重要棲息環境（野生動物保育法）。'],
+      ['保育與公民行動', '公民科學（iNaturalist、TBN、iOcean）、請願連署（濕地保育法）、5R、海鮮選擇指南。'],
+      ['國際公約', '拉姆薩（溼地）、華盛頓（瀕危物種貿易）、生物多樣性公約、蒙特婁議定書（氟氯碳化物）、氣候變化綱要公約（溫室氣體）。']
+    ] }
+  ];
+  var opened = C5.store.get('mmOpen', {}), total = 0;
+  $('mm').innerHTML = MM.map(function(b, i){ total += b.n.length; return '<div class="mm-b" style="--bc:' + b.c + '"><button type="button" data-b="' + i + '">' + b.t + '</button>' + b.n.map(function(n, j){ var k = i + '-' + j; return '<div class="mm-n" data-k="' + k + '"><button type="button" aria-expanded="false">' + n[0] + '</button><div class="mm-d" hidden>' + n[1] + '</div></div>'; }).join('') + '</div>'; }).join('');
+  function prog(){ var n = Object.keys(opened).length; $('mmProg').textContent = '已展開 ' + n + ' / ' + total + ' 個重點'; if(n >= total) C5.badges.add('summary', '整理高手'); }
+  function open(node, on){ var d = node.querySelector('.mm-d'), b = node.querySelector('button'); d.hidden = !on; node.classList.toggle('open', on); b.setAttribute('aria-expanded', on); if(on){ opened[node.getAttribute('data-k')] = 1; C5.store.set('mmOpen', opened); } }
+  document.querySelectorAll('.mm-n').forEach(function(n){ n.querySelector('button').addEventListener('click', function(){ open(n, n.querySelector('.mm-d').hidden); C5.sound.play('pop'); prog(); }); });
+  document.querySelectorAll('.mm-b > button').forEach(function(b){ b.addEventListener('click', function(){ b.parentNode.querySelectorAll('.mm-n').forEach(function(n){ open(n, true); }); C5.squish(b); prog(); }); });
+  $('openAll').addEventListener('click', function(){ document.querySelectorAll('.mm-n').forEach(function(n){ open(n, true); }); prog(); });
+  prog();
+
+  var PK = [
+    { n:'墾丁', g:'🏖️', c:'#F6E2B3', d:'臺灣最南端，有珊瑚礁海岸、熱帶季風林，也是候鳥（例如灰面鵟鷹）過境的重要地點。' },
+    { n:'玉山', g:'🏔️', c:'#CFE6F2', d:'臺灣面積最大的國家公園，從亞熱帶到寒帶的森林都有，是臺灣黑熊等高山野生動物的家。' },
+    { n:'陽明山', g:'♨️', c:'#E9C9A0', d:'由火山地形構成，有硫氣孔、溫泉與芒草原，離臺北市很近。' },
+    { n:'太魯閣', g:'⛰️', c:'#D9D2C8', d:'立霧溪切穿大理石形成峽谷地形，峭壁高聳。' },
+    { n:'雪霸', g:'🐟', c:'#B7E38F', d:'有雪山、大霸尖山等高山，也是櫻花鉤吻鮭等珍稀物種的棲地。' },
+    { n:'金門', g:'🏯', c:'#F3D6B8', d:'以戰役史蹟、閩南傳統建築聞名，也有水獺與多種候鳥。' },
+    { n:'東沙環礁', g:'🪸', c:'#9ED3DF', d:'位在南海的環狀珊瑚礁，海洋生態豐富，是海洋型國家公園。' },
+    { n:'台江', g:'🦢', c:'#D3EAF0', d:'位在臺南的溼地與沙洲，有紅樹林，冬天可以看到黑面琵鷺。' },
+    { n:'澎湖南方四島', g:'🐢', c:'#C9E7E0', d:'有玄武岩地形與豐富的珊瑚礁，綠蠵龜會上岸產卵。' }
+  ];
+  var got = C5.store.get('parks', []);
+  function paintParks(){ $('parks').innerHTML = PK.map(function(p, i){ return '<button type="button" class="park' + (got.indexOf(i) >= 0 ? ' got' : '') + '" data-i="' + i + '">' + CLAY.token(p.g, 64, p.c) + '<span>' + p.n + '</span><span class="dim" style="font-size:.75rem">' + (got.indexOf(i) >= 0 ? '✔ 已蓋章' : '點我蓋章') + '</span></button>'; }).join('');
+    $('parks').querySelectorAll('.park').forEach(function(b){ b.addEventListener('click', function(){ var i = +b.getAttribute('data-i'), p = PK[i]; if(got.indexOf(i) < 0){ got.push(i); C5.store.set('parks', got); C5.sound.play('ok'); } $('parkInfo').innerHTML = '<h3 style="margin:0">' + p.n + '國家公園</h3><p style="margin:.4em 0 0">' + p.d + '</p>'; paintParks(); if(got.length >= PK.length) C5.badges.add('parks', '公園收藏家'); }); }); }
+  paintParks();
+})();
+</script>
+</body>
+</html>

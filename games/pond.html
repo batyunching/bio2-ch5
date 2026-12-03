@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>藻藻池塘急診室｜下冊第5章 生物多樣性與生態保育｜黏土守護谷</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700&family=Noto+Sans+TC:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="../css/style.css">
+<script src="https://batyunching.github.io/bio/js/account.js" data-chapter="b2ch5" data-prefix="b2ch5."></script>
+</head>
+<body data-page="games" data-root="../">
+<style>
+.steps5{ display:grid; gap:8px; }
+.st5{ text-align:left; border:none; border-radius:18px; padding:10px 14px; min-height:52px; background:var(--optbg); color:var(--ink); font:500 1rem var(--read); cursor:pointer; box-shadow:inset 0 -3px 0 rgba(74,52,38,.1); }
+.st5.done{ background:#CDEBC2; } .st5 .no{ display:inline-block; width:1.8em; font-weight:700; color:var(--yad); }
+html.dark .st5.done{ background:#35552F; }
+.rx{ display:grid; grid-template-columns:repeat(auto-fit, minmax(230px, 1fr)); gap:8px; }
+.pondbox{ display:flex; gap:16px; align-items:center; flex-wrap:wrap; }
+.pondbox .pv{ width:180px; height:130px; border-radius:44% 50% 40% 48%; display:flex; align-items:center; justify-content:center; transition:background .6s steps(4); box-shadow:inset 0 -8px 0 rgba(0,0,0,.1); }
+.elev{ display:grid; grid-template-columns:1fr; gap:6px; max-width:520px; margin:0 auto; }
+.floor{ display:grid; grid-template-columns:70px 1fr auto; gap:10px; align-items:center; background:var(--paper); border-radius:18px; padding:8px 12px; box-shadow:0 3px 0 rgba(74,52,38,.12); min-height:70px; }
+.floor.cur{ outline:3px solid var(--lake); }
+.floor .fl{ font:700 .85rem var(--title); color:var(--dim); }
+.floor svg{ width:52px; height:52px; }
+.tox{ display:flex; flex-wrap:wrap; gap:3px; max-width:160px; justify-content:flex-end; }
+.tox i{ width:10px; height:10px; border-radius:50%; background:#D9604C; }
+</style>
+<main class="wrap">
+  <div id="hero"></div>
+  <section class="card mt">
+    <div id="mode"></div>
+    <div class="hud mt"><span id="stage">第 1 關</span><span>分數 <b id="sc">0</b></span></div>
+    <div id="game" class="mt"></div>
+    <div class="btns mt"><button class="btn" id="start" type="button">▶ 開始看診</button></div>
+  </section>
+  <div id="end" hidden></div>
+</main>
+<script src="../js/clay.js"></script>
+<script src="../js/common.js"></script>
+<script src="../js/board.js"></script>
+<script>
+(function(){
+  'use strict';
+  var $ = C5.$;
+  var lb = GAME.hero($('hero'), 'pond');
+  var M = GAME.mode($('mode'));
+  window.TEACH_TIP = '<p>第 1 關排序可以請全班一起口述順序；第 3 關「毒素電梯」每到一層先讓學生舉手預測，再按答案。</p>';
+  var score = 0;
+  function add(n){ score = Math.max(0, score + n); $('sc').textContent = score; }
+  $('start').addEventListener('click', start);
+  function start(){ score = 0; add(0); $('start').hidden = true; $('end').hidden = true; stage1(); }
+
+  /* 第 1 關：把優養化的過程排好順序 */
+  var STEPS = ['肥料、排泄物、清潔劑隨廢水流進池塘','藻類、藍菌得到大量養分，急速繁殖','藻類遮住陽光，水中生產者光合作用變差','水中含氧量下降，魚類缺氧死亡','微生物分解生物遺骸，又消耗大量氧氣'];
+  function stage1(){
+    $('stage').textContent = '第 1 關：排出優養化的順序';
+    var order = C5.shuffle(STEPS.map(function(_, i){ return i; })), nextIdx = 0, tries = 0;
+    $('game').innerHTML = '<div id="say"></div><p class="tip mt">依照發生的先後，<b>從第一步開始</b>依序點選。</p><div class="steps5 mt" id="s5"></div>';
+    C5.talk('say', [{ who:'zao', mood:'sad', murky:true, t:'醫生，我的池塘變得又綠又臭，魚都翻肚了……先幫我把事情發生的順序排出來好嗎？' }]);
+    $('s5').innerHTML = order.map(function(i){ return '<button type="button" class="st5" data-i="' + i + '"><span class="no"></span>' + STEPS[i] + '</button>'; }).join('');
+    $('s5').querySelectorAll('.st5').forEach(function(b){ b.addEventListener('click', function(){
+      if(b.classList.contains('done')) return;
+      var i = +b.getAttribute('data-i');
+      if(i === nextIdx){ b.classList.add('done'); b.querySelector('.no').textContent = (i + 1) + '.'; add(tries ? 4 : 10); tries = 0; nextIdx++; C5.sound.play('ok'); C5.squish(b);
+        if(nextIdx === STEPS.length){ setTimeout(stage2, 900); } }
+      else { tries++; b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake'); C5.sound.play('ng'); if(M.practice()) C5.toast('提示：下一步是「' + STEPS[nextIdx].slice(0, 8) + '…」'); }
+    }); });
+  }
+  /* 第 2 關：開處方 */
+  var RX = [
+    ['農田減少、適量施肥', 1], ['家庭汙水接管到汙水處理廠', 1], ['改用無磷或低磷的清潔劑', 1],
+    ['倒更多肥料，讓水草長得更好', 0], ['放生一大群外來魚來吃藻類', 0], ['把池塘填平就不會臭了', 0]
+  ];
+  function stage2(){
+    $('stage').textContent = '第 2 關：開處方救池塘';
+    var sel = {};
+    $('game').innerHTML = '<div class="pondbox"><div class="pv" id="pv" style="background:#6B8A34">' + CLAY.svg('zao', 90, { murky:true, mood:'sad' }) + '</div><div style="flex:1;min-width:220px" id="say"></div></div><p class="tip mt">選出<b>三個</b>真正能改善優養化的方法，再按「開藥」。</p><div class="rx mt" id="rx"></div><div class="btns mt"><button class="btn green" id="give" type="button">💊 開藥</button></div>';
+    C5.talk('say', [{ who:'zao', mood:'think', murky:true, t:'要從<b>源頭</b>減少流進池塘的養分，我才會好起來。' }]);
+    $('rx').innerHTML = C5.shuffle(RX).map(function(r){ return '<button type="button" class="opt" data-ok="' + r[1] + '">' + r[0] + '</button>'; }).join('');
+    $('rx').querySelectorAll('.opt').forEach(function(b){ b.addEventListener('click', function(){ if(b.disabled) return; b.classList.toggle('sel'); C5.sound.play('sel'); }); });
+    $('give').addEventListener('click', function(){
+      var picked = $('rx').querySelectorAll('.opt.sel'); if(picked.length !== 3){ C5.toast('請剛好選 3 個'); return; }
+      var good = 0; picked.forEach(function(b){ if(b.getAttribute('data-ok') === '1') good++; });
+      add(good * 10 - (3 - good) * 5);
+      $('rx').querySelectorAll('.opt').forEach(function(b){ b.disabled = true; b.classList.remove('sel'); if(b.getAttribute('data-ok') === '1') b.classList.add('ok'); else if([].indexOf.call(picked, b) >= 0) b.classList.add('ng'); });
+      var cured = good === 3;
+      $('pv').style.background = cured ? '#79B4D9' : '#7FA94A'; $('pv').innerHTML = CLAY.svg('zao', 90, { murky:!cured, mood:cured ? 'wow' : 'think' });
+      C5.talk('say', [{ who:'zao', mood:cured ? 'wow' : 'think', murky:!cured, t:cured ? '謝謝醫生！養分少了，藻類不再暴增，陽光照進來，氧氣也回來了！' : '有些藥方不對喔：多施肥會讓藻類更多；放生外來魚可能變成外來入侵種；填平池塘是破壞棲地。' }]);
+      C5.sound.play(cured ? 'win' : 'ng');
+      this.outerHTML = '<button class="btn" id="go3" type="button">▶ 第 3 關：毒素電梯</button>'; $('go3').addEventListener('click', stage3);
+    });
+  }
+  /* 第 3 關：毒素電梯（生物放大作用） */
+  var CH = [ { n:'浮游藻類', w:'zao' }, { n:'磷蝦', g:'🦐', c:'#F6D9D0' }, { n:'魚類', g:'🐟', c:'#CFE6F2' }, { n:'海豹', g:'🦭', c:'#E9E1D6' }, { n:'北極熊', g:'🐻‍❄️', c:'#F3F3F3' } ];
+  var DOT = [1, 3, 7, 15, 30];
+  function icon(c){ return c.w ? CLAY.svg('zao', 52, {}) : CLAY.token(c.g, 52, c.c); }
+  function stage3(){
+    $('stage').textContent = '第 3 關：毒素電梯';
+    var f = 1;
+    $('game').innerHTML = '<div id="say"></div><div class="elev mt" id="elev"></div><div id="ask" class="mt"></div>';
+    C5.talk('say', [{ who:'bear', mood:'think', t:'海水裡混進了一點點<b>不易代謝的殺蟲劑</b>（紅點）。電梯每往上一層，就是更高一級的消費者。每一層請你回答兩個問題！' }]);
+    function paint(){
+      $('elev').innerHTML = CH.map(function(c, i){ return { c:c, i:i }; }).reverse().map(function(o){ var on = o.i < f; return '<div class="floor' + (o.i === f ? ' cur' : '') + '"><span class="fl">' + (o.i + 1) + ' 樓</span><span style="display:flex;gap:8px;align-items:center">' + (on ? icon(o.c) + '<b>' + o.c.n + '</b>' : '<span class="dim">？？？</span>') + '</span><span class="tox">' + (on ? '<i></i>'.repeat(DOT[o.i]) : '') + '</span></div>'; }).join('');
+    }
+    function ask(){
+      paint();
+      if(f >= CH.length){ final(); return; }
+      var opts = C5.shuffle([CH[f].n].concat(C5.shuffle(['浮游藻類','磷蝦','魚類','海豹','北極熊','海草','螃蟹'].filter(function(n){ return n !== CH[f].n && n !== CH[f - 1].n; })).slice(0, 2)));
+      $('ask').innerHTML = '<div class="q"><div class="qt">① 誰會吃「' + CH[f - 1].n + '」，搭電梯到 ' + (f + 1) + ' 樓？</div><div class="opts" id="o1">' + opts.map(function(o){ return '<button type="button" class="opt" data-v="' + o + '">' + o + '</button>'; }).join('') + '</div>' +
+        '<div class="qt mt">② 牠體內的殺蟲劑濃度，和 ' + f + ' 樓的' + CH[f - 1].n + '比起來？</div><div class="opts" id="o2"><button type="button" class="opt" data-v="more">比較高</button><button type="button" class="opt" data-v="same">一樣</button><button type="button" class="opt" data-v="less">比較低</button></div><div class="ans"></div></div>';
+      var a1 = null, a2 = null;
+      function check(){
+        if(a1 == null || a2 == null) return;
+        var ok1 = a1 === CH[f].n, ok2 = a2 === 'more';
+        add((ok1 ? 10 : 0) + (ok2 ? 5 : 0)); C5.sound.play(ok1 && ok2 ? 'ok' : 'ng');
+        $('ask').querySelector('.ans').innerHTML = '<div class="explain pop-in">' + CLAY.svg(ok1 && ok2 ? 'bear' : 'zao', 54, { mood:ok1 && ok2 ? 'wow' : 'think' }) + '<div>' + (ok1 ? '✔' : '✘') + ' 吃' + CH[f - 1].n + '的是<b>' + CH[f].n + '</b>。' + (ok2 ? '✔' : '✘') + ' 牠一生要吃下很多' + CH[f - 1].n + '，殺蟲劑排不掉，濃度<b>比較高</b>。</div></div>';
+        setTimeout(function(){ f++; ask(); }, ok1 && ok2 ? 1300 : 2600);
+      }
+      $('o1').querySelectorAll('.opt').forEach(function(b){ b.addEventListener('click', function(){ if(a1 != null) return; a1 = b.getAttribute('data-v'); b.classList.add(a1 === CH[f].n ? 'ok' : 'ng'); check(); }); });
+      $('o2').querySelectorAll('.opt').forEach(function(b){ b.addEventListener('click', function(){ if(a2 != null) return; a2 = b.getAttribute('data-v'); b.classList.add(a2 === 'more' ? 'ok' : 'ng'); check(); }); });
+    }
+    ask();
+  }
+  var SUB = [['汞（重金屬）', 1], ['鎘（重金屬）', 1], ['殺蟲劑、農藥', 1], ['戴奧辛', 1], ['葡萄糖', 0], ['維生素 C', 0], ['水', 0]];
+  function final(){
+    $('ask').innerHTML = '<div class="q"><div class="qt">最後一題：下列哪些物質會發生「生物放大作用」？（可複選，再按確定）</div><div class="rx" id="sub">' + C5.shuffle(SUB).map(function(s){ return '<button type="button" class="opt" data-ok="' + s[1] + '">' + s[0] + '</button>'; }).join('') + '</div><div class="btns mt"><button class="btn" id="subOk" type="button">確定</button></div><div class="ans"></div></div>';
+    $('sub').querySelectorAll('.opt').forEach(function(b){ b.addEventListener('click', function(){ if(!b.disabled){ b.classList.toggle('sel'); C5.sound.play('sel'); } }); });
+    $('subOk').addEventListener('click', function(){
+      var pts = 0; $('sub').querySelectorAll('.opt').forEach(function(b){ var s = b.classList.contains('sel'), ok = b.getAttribute('data-ok') === '1'; if(s && ok) pts += 5; if(s && !ok) pts -= 5; b.disabled = true; b.classList.remove('sel'); if(ok) b.classList.add('ok'); else if(s) b.classList.add('ng'); });
+      add(pts); this.remove();
+      $('ask').querySelector('.ans').innerHTML = '<div class="explain pop-in">' + CLAY.svg('bear', 54, { mood:'happy' }) + '<div><b>無法或不易被代謝分解</b>的物質（重金屬、農藥殺蟲劑、戴奧辛）才會沿食物鏈累積；葡萄糖、維生素 C、水都能被生物利用或排出。</div></div>';
+      setTimeout(end, 2200);
+    });
+  }
+  function end(){
+    $('start').hidden = false; $('start').textContent = '▶ 再看診一次';
+    GAME.finish({ game:'pond', score:score, practice:M.practice(), el:$('end'), board:lb, who:'zao',
+      msg:'看診完成，得到 <b>' + score + '</b> 分！記住：<b>養分太多 → 藻類暴增 → 缺氧</b>；<b>不易代謝 → 沿食物鏈累積 → 愈高階愈多</b>。', again:start });
+  }
+})();
+</script>
+</body>
+</html>

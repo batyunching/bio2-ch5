@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>開場小劇場：臺灣黑熊怎麼了？｜黏土守護谷</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700&family=Noto+Sans+TC:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="css/style.css">
+<script src="https://batyunching.github.io/bio/js/account.js" data-chapter="b2ch5" data-prefix="b2ch5."></script>
+</head>
+<body data-page="intro" data-root="./" style="--uc:#F2A65A;--uc-d:#C27A2E">
+<main class="wrap">
+  <section class="card mt"><div class="unit-hero"><span class="stop" id="heroIc"></span><div><span class="code">開場｜課本 P.152～153 生活情境小劇場</span><h1 style="margin:.2em 0">巡守站：臺灣黑熊怎麼了？</h1><p>山谷裡的黑熊好像愈來愈少了。看完小劇場，猜猜看是哪些原因在威脅牠們，再和全班的想法比一比。</p></div></div></section>
+  <section class="card mt2"><div class="sec-title"><span class="n">1</span><h2 style="margin:0">黏土小劇場</h2></div>
+    <div class="theater mt"><div class="frames" id="frames"></div><div class="btns mt" style="justify-content:center"><button class="btn blue" id="next" type="button">▶ 下一格</button><button class="btn ghost sm" id="all" type="button">全部顯示</button></div></div>
+  </section>
+  <section class="card mt2"><div class="sec-title"><span class="n">2</span><h2 style="margin:0">你覺得哪些因素在威脅臺灣黑熊？（可複選）</h2></div>
+    <div class="mt" id="poll"></div>
+  </section>
+  <section class="card mt2" id="reveal" hidden><div class="sec-title"><span class="n">3</span><h2 style="margin:0">糰糰熊的解答</h2></div>
+    <div class="mt" id="ans"></div>
+    <div class="btns mt"><a class="btn" href="unit5-1.html">▶ 前往 5-1 多樣森林</a><a class="btn ghost" href="index.html">🏞 回地圖</a></div>
+  </section>
+</main>
+<script src="js/clay.js"></script>
+<script src="js/common.js"></script>
+<script>
+(function(){
+  'use strict';
+  var $ = C5.$;
+  window.TEACH_TIP = '<p>開場約 10 分鐘。</p><ul><li>按「下一格」一格一格播放小劇場。</li><li>讓學生在平板上投票（可複選），老師輸入班級後按「看全班結果」投影長條圖。</li><li>課本的六個威脅都是正確答案，可以接著問：「這些威脅可以分成哪幾類？」引導到 5-2 的四大衝擊。</li></ul>';
+  $('heroIc').innerHTML = CLAY.svg('bear', 120, { mood:'sad' });
+  var D = [
+    { who:'bear', mood:'sad', t:'最近巡山的時候，我好少遇到其他黑熊朋友……大家都去哪裡了？' },
+    { who:'tiger', mood:'think', t:'我看到山腳下又開了新路，挖土機把森林挖掉一大片。' },
+    { who:'bear', mood:'wow', t:'還有人在山裡偷偷放捕獸夾！我上次差點踩到。' },
+    { who:'zao', mood:'sad', murky:true, t:'登山客愈來愈多，留下好多垃圾，還有人拿食物餵我們，害我們不敢靠近人又離不開人。' },
+    { who:'ping', mood:'think', t:'聽說山上的青剛櫟結果變少了，熊熊秋天會吃不飽。' },
+    { who:'bear', mood:'think', t:'到底是哪些原因讓我們的數量變少？大家來幫我想一想！' }
+  ];
+  var shown = 0;
+  $('frames').innerHTML = D.map(function(d, i){ return '<div class="frame pop-in"' + (i ? ' hidden' : '') + '><span class="fno">第 ' + (i + 1) + ' 格</span><span class="stop">' + CLAY.svg(d.who, 70, { mood:d.mood, murky:d.murky }) + '</span><b>' + C5.WHO[d.who] + '</b><p>' + d.t + '</p></div>'; }).join('');
+  shown = 1;
+  function next(){ var f = $('frames').children[shown]; if(f){ f.hidden = false; shown++; C5.sound.play('pop'); } if(shown >= D.length){ $('next').disabled = true; C5.store.set('introSeen', true); } }
+  $('next').addEventListener('click', next);
+  $('all').addEventListener('click', function(){ while(shown < D.length) next(); });
+  var OPTS = ['棲息地被破壞','非法盜獵','外來種','缺乏食物','人類遊憩干擾','空氣汙染','熊太凶猛互相打架'];
+  C5.poll('poll', { id:'bear-threat', q:'勾選你認為的威脅，按「送出」後就能看到全班統計。', o:OPTS, multi:true, onVote:function(){ reveal(); } });
+  function reveal(){
+    $('reveal').hidden = false;
+    C5.talk('ans', [
+      { who:'bear', mood:'happy', t:'謝謝你！課本列出的威脅有：<b>棲息地破壞、非法盜獵、外來種、缺乏食物、人類遊憩干擾、空氣汙染</b>。打架是熊的自然行為，不是主要威脅喔。' },
+      { who:'ping', mood:'wow', t:'你發現了嗎？大部分威脅都和<b>人類活動</b>有關。到 5-2 危機小鎮，我們會把它們整理成四大類。' }
+    ]);
+    if(C5.store.get('introSeen', false) || shown >= D.length) C5.badges.add('intro', '巡守隊員證');
+    $('reveal').scrollIntoView({ behavior:'smooth', block:'start' });
+  }
+  if(C5.store.get('poll-bear-threat', null)){ $('reveal').hidden = false; C5.talk('ans', [{ who:'bear', mood:'happy', t:'你已經投過票了。課本列出的威脅有：<b>棲息地破壞、非法盜獵、外來種、缺乏食物、人類遊憩干擾、空氣汙染</b>。' }]); }
+})();
+</script>
+</body>
+</html>

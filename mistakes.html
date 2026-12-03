@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>錯題罐｜下冊第5章 生物多樣性與生態保育｜黏土守護谷</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700&family=Noto+Sans+TC:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="css/style.css">
+<script src="https://batyunching.github.io/bio/js/account.js" data-chapter="b2ch5" data-prefix="b2ch5."></script>
+</head>
+<body data-page="jar" data-root="./">
+<main class="wrap">
+  <section class="card mt">
+    <div class="unit-hero"><span class="stop" id="heroIc"></span><div><span class="code" style="background:#7D6A5C">我的錯題罐</span><h1 style="margin:.2em 0">藻藻的錯題罐</h1><p>在小練習和闖關總複習答錯的題目，都會被藻藻收進這個黏土罐。重練時答對，題目就會從罐子裡拿出來。</p></div></div>
+    <div class="mt" id="talk"></div>
+  </section>
+  <section class="card mt">
+    <div class="hud"><span>罐子裡還有 <b id="left">0</b> 題</span><span>累計重練答對 <b id="mended">0</b> 題</span></div>
+    <div class="mode mt" id="uf"></div>
+    <div id="list" class="mt"></div>
+  </section>
+</main>
+<script src="js/clay.js"></script>
+<script src="js/common.js"></script>
+<script src="data/questions.js"></script>
+<script src="data/figs.js"></script>
+<script src="js/quizkit.js"></script>
+<script>
+(function(){
+  'use strict';
+  var $ = C5.$, filter = 'all';
+  $('heroIc').innerHTML = CLAY.svg('jar', 120, { color:'#E9C9A0', text:'錯題' });
+  function count(){ $('left').textContent = C5.wrongJar.list().length; $('mended').textContent = C5.store.get('mended', 0); }
+  function paintFilter(){
+    var l = C5.wrongJar.list().map(QK.byId).filter(Boolean), by = {};
+    l.forEach(function(q){ by[q.u] = (by[q.u] || 0) + 1; });
+    $('uf').innerHTML = '<button type="button" data-v="all">全部（' + l.length + '）</button>' + Object.keys(C5.UNITS).map(function(k){ return '<button type="button" data-v="' + k + '">' + k + '（' + (by[k] || 0) + '）</button>'; }).join('');
+    $('uf').querySelectorAll('button').forEach(function(b){ b.classList.toggle('on', b.getAttribute('data-v') === filter); b.addEventListener('click', function(){ filter = b.getAttribute('data-v'); paintFilter(); render(); }); });
+  }
+  function render(){
+    var l = C5.wrongJar.list().map(QK.byId).filter(function(q){ return q && (filter === 'all' || q.u === filter); });
+    count(); $('list').innerHTML = '';
+    C5.talk('talk', [l.length ? { who:'zao', mood:'happy', t:'罐子裡有 <b>' + l.length + '</b> 題等著你。慢慢來，答錯也沒關係，看完詳解再試一次就好。' } : { who:'zao', mood:'wow', t:'罐子空空的！你可以去<a href="quiz.html">闖關總複習</a>挑戰更多題目。' }]);
+    l.forEach(function(q, k){
+      QK.render($('list'), q, { num:k + 1, src:'jar', onAnswer:function(ok){
+        if(ok){ C5.wrongJar.remove(q.id); var m = C5.store.get('mended', 0) + 1; C5.store.set('mended', m); if(m >= 5) C5.badges.add('mender', '錯題清道夫'); count(); paintFilter(); }
+      } });
+    });
+  }
+  paintFilter(); render();
+})();
+</script>
+</body>
+</html>

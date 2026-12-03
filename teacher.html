@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>老師進度室｜下冊第5章 生物多樣性與生態保育｜黏土守護谷</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700&family=Noto+Sans+TC:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="css/style.css">
+<script src="https://batyunching.github.io/bio/js/account.js" data-chapter="b2ch5" data-prefix="b2ch5."></script>
+</head>
+<body data-page="teacher" data-root="./">
+<style>
+.stats{ display:grid; grid-template-columns:repeat(auto-fit, minmax(160px, 1fr)); gap:12px; }
+.stats .card{ text-align:center; padding:14px 8px; }
+.stats b{ display:block; font:700 1.6rem var(--title); color:var(--taod); }
+.tbar{ display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
+.tbar select{ min-height:48px; font:inherit; padding:6px 12px; border-radius:14px; border:3px solid var(--line); background:#fff; color:var(--ink); }
+.prog-tbl td.c{ text-align:center; } .prog-tbl td:nth-child(2){ white-space:nowrap; } .prog-tbl th{ white-space:nowrap; cursor:pointer; }
+.dot{ display:inline-block; width:14px; height:14px; border-radius:50%; background:#E9D7A8; margin:0 1px; vertical-align:-2px; }
+.dot.on{ background:var(--ya); }
+.acc{ font-weight:700; } .acc.g{ color:var(--yad); } .acc.m{ color:var(--jiaod); } .acc.b{ color:var(--rosed); }
+.weak li{ margin:4px 0; }
+</style>
+<main class="wrap">
+  <section class="card mt"><div class="unit-hero"><span class="stop" id="heroIc"></span><div><span class="code" style="background:#4A3426">老師模式</span><h1 style="margin:.2em 0">老師進度室</h1><p>查看全班在第5章的學習進度、遊戲最高分、闖關成績、各地區答對率和課堂投票結果。學生資料來自總入口的共用帳號。</p></div></div></section>
+  <section class="card mt" id="locked" hidden></section>
+  <div id="app" hidden>
+    <section class="card mt"><div class="tbar"><label>班級 <select id="cls"></select></label><button class="btn sm" id="reload" type="button">🔄 重新讀取</button><span class="dim" id="note"></span></div></section>
+    <div class="stats mt" id="stats"></div>
+    <section class="card mt"><h3>📊 各地區全班答對率（小練習＋闖關＋錯題罐）</h3><div id="unitAcc"></div></section>
+    <section class="card mt"><h3>🗳 課堂投票結果</h3><div id="polls" class="grid2"></div></section>
+    <section class="card mt"><h3>🧩 全班最常答錯的題目</h3><ol class="weak" id="weak"></ol></section>
+    <section class="card mt"><h3>👩‍🎓 學生進度（點欄位標題可排序）</h3><div class="tbl-wrap"><table class="tbl prog-tbl" id="tbl"></table></div></section>
+  </div>
+</main>
+<script src="js/clay.js"></script>
+<script src="js/common.js"></script>
+<script src="js/board.js"></script>
+<script src="data/questions.js"></script>
+<script src="js/quizkit.js"></script>
+<script>
+(function(){
+  'use strict';
+  var $ = C5.$, esc = C5.esc, U = Object.keys(C5.UNITS), G = GAME.list;
+  $('heroIc').innerHTML = CLAY.svg('bear', 120, { mood:'happy' });
+  var db, me, isAdmin = false, classes = {}, rows = [], sortKey = 'seat', sortDir = 1;
+  function lock(h){ $('locked').hidden = false; $('locked').innerHTML = h; }
+  var ready = window.BIO_ACCOUNT && BIO_ACCOUNT.ready ? BIO_ACCOUNT.ready : Promise.resolve(null);
+  ready.then(function(){
+    var A = window.BIO_ACCOUNT;
+    if(!A || !A.online){ lock('<h2>老師模式需要在學校網址上使用</h2><p>上線後請到 https://batyunching.github.io/bio2-ch5/teacher.html ，用老師帳號登入。</p><button class="btn" type="button" id="demoBtn">👀 先看示範畫面</button>'); $('demoBtn').addEventListener('click', demo); return; }
+    if(!A.isTeacher){ lock('<h2>這一頁只有老師可以使用</h2><p><a class="btn" href="index.html">回黏土守護谷</a></p>'); return; }
+    db = firebase.database(); me = A.user;
+    db.ref('admins/' + me.uid).get().then(function(s){ isAdmin = s.val() === true; }, function(){}).then(loadClasses);
+  });
+  function loadClasses(){
+    $('app').hidden = false;
+    db.ref('classes').get().then(function(s){
+      var all = s.val() || {}; classes = {};
+      Object.keys(all).forEach(function(c){ if(isAdmin || all[c].owner === me.uid) classes[c] = all[c]; });
+      var keys = Object.keys(classes).sort();
+      $('cls').innerHTML = keys.map(function(c){ return '<option value="' + esc(c) + '">' + esc(c) + ' 班</option>'; }).join('') || '<option value="">（還沒有班級，請到總入口的老師工具建立）</option>';
+      var last = C5.store.get('teacherCls', ''); if(classes[last]) $('cls').value = last;
+      if(keys.length) loadClass();
+    }, function(e){ lock('<h2>讀取班級失敗</h2><p>' + esc(e.message) + '</p>'); });
+    $('cls').addEventListener('change', loadClass); $('reload').addEventListener('click', loadClass);
+  }
+  function parse(v, d){ try{ return v == null ? d : JSON.parse(v); }catch(e){ return d; } }
+  function loadClass(){
+    var c = $('cls').value; if(!c) return; C5.store.set('teacherCls', c); $('note').textContent = '讀取中…';
+    var seats = Object.keys(classes[c].seats || {}).map(Number).sort(function(a, b){ return a - b; });
+    Promise.all(seats.map(function(n){
+      var sid = c + '-' + (n < 10 ? '0' + n : n);
+      return db.ref('students/' + sid).get().then(function(s){ return { sid:sid, seat:n, v:s.val() || {} }; }, function(){ return { sid:sid, seat:n, v:{} }; });
+    })).then(function(list){
+      rows = list.map(function(x){ var d = (x.v.data && x.v.data.b2ch5) || {}; return toRow(x.sid, x.seat, function(k, def){ return parse(d['b2ch5%2E' + k], def); }, (x.v.lastSeen && x.v.lastSeen.b2ch5) || 0); });
+      $('note').textContent = '已讀取 ' + rows.length + ' 位學生　' + new Date().toLocaleTimeString('zh-TW', { hour:'2-digit', minute:'2-digit' });
+      render(); polls(c);
+    });
+  }
+  var POLLS = [
+    { id:'bear-threat', q:'開場：臺灣黑熊面臨哪些威脅？（複選）', o:['棲息地被破壞','非法盜獵','外來種','缺乏食物','人類遊憩干擾','空氣汙染','熊太凶猛互相打架'] },
+    { id:'tiger-park', q:'5-3：石虎公園，你支持哪一個方案？', o:['照原計畫開發','換地點開發，保留石虎棲地','縮小規模並設生態廊道、動物通道','先做公民科學調查再決定','完全不開發'] }
+  ];
+  function pollHtml(p, votes){
+    var counts = {}, total = 0; Object.keys(votes || {}).forEach(function(k){ total++; String(votes[k]).split(',').forEach(function(i){ if(i !== '') counts[i] = (counts[i] || 0) + 1; }); });
+    return '<div class="card soft"><b>' + p.q + '</b><p class="dim">' + total + ' 人已投票</p><div class="poll-bars">' + p.o.map(function(o, i){ var n = counts[i] || 0, pc = total ? Math.round(n / total * 100) : 0; return '<div class="pb"><span class="pb-l">' + o + '</span><span class="pb-t"><span class="pb-f" style="width:' + pc + '%"></span></span><b>' + n + ' 人</b></div>'; }).join('') + '</div></div>';
+  }
+  function polls(c){
+    $('polls').innerHTML = '<p class="dim">讀取中…</p>';
+    Promise.all(POLLS.map(function(p){ return db.ref('polls-b2ch5/' + p.id + '/' + c).get().then(function(s){ return pollHtml(p, s.val()); }, function(){ return pollHtml(p, {}); }); })).then(function(h){ $('polls').innerHTML = h.join(''); });
+  }
+  function toRow(sid, seat, get, seen){
+    var steps = get('steps', {}), quiz = get('quizlog', []), r = { sid:sid, seat:seat, seen:seen, steps:steps, mastery:get('mastery', {}), answers:get('answers', []), badges:get('badges', []).length, jar:get('wrongjar', []).length };
+    r.stepN = U.reduce(function(s, u){ return s + (steps[u] || []).length; }, 0);
+    G.forEach(function(g){ r['g_' + g.id] = get('best-' + g.id, 0); });
+    r.quizN = quiz.length; r.quizBest = quiz.length ? Math.max.apply(null, quiz.map(function(q){ return Math.round(q.ok / q.n * 100); })) : -1;
+    var n = 0, ok = 0; Object.keys(r.mastery).forEach(function(u){ n += r.mastery[u].n; ok += r.mastery[u].ok; }); r.n = n; r.acc = n ? ok / n : -1;
+    return r;
+  }
+  function cls(p){ return p >= .8 ? 'g' : p >= .5 ? 'm' : 'b'; }
+  function render(){
+    var act = rows.filter(function(r){ return r.stepN > 0 || r.n > 0; }), tn = 0, tok = 0;
+    rows.forEach(function(r){ tn += r.n; tok += r.acc >= 0 ? Math.round(r.acc * r.n) : 0; });
+    $('stats').innerHTML = '<div class="card"><b>' + act.length + ' / ' + rows.length + '</b>已開始學習</div><div class="card"><b>' + (act.length ? (act.reduce(function(s, r){ return s + r.stepN; }, 0) / act.length).toFixed(1) : '—') + '</b>平均完成步驟（/' + (U.length * C5.STEPS.length) + '）</div>' +
+      '<div class="card"><b>' + tn + '</b>全班作答題數</div><div class="card"><b>' + (tn ? Math.round(tok / tn * 100) + '%' : '—') + '</b>全班答對率</div><div class="card"><b>' + rows.filter(function(r){ return r.quizBest >= 80; }).length + '</b>闖關達 80% 的人數</div>';
+    $('unitAcc').innerHTML = '<div class="grid3">' + U.map(function(u){ var n = 0, ok = 0; rows.forEach(function(r){ var m = r.mastery[u]; if(m){ n += m.n; ok += m.ok; } }); var p = n ? ok / n : -1;
+      return '<div class="card soft"><b>' + u + ' ' + C5.UNITS[u].place + '</b><br><span class="acc ' + (p >= 0 ? cls(p) : '') + '" style="font-size:1.6rem">' + (p >= 0 ? Math.round(p * 100) + '%' : '—') + '</span><br><span class="dim">' + n + ' 題次</span></div>'; }).join('') + '</div>';
+    var cnt = {}; rows.forEach(function(r){ var seen = {}; r.answers.forEach(function(a){ if(!a.ok && !seen[a.q]){ seen[a.q] = 1; cnt[a.q] = (cnt[a.q] || 0) + 1; } }); });
+    var top = Object.keys(cnt).filter(function(id){ return QK.byId(id); }).sort(function(a, b){ return cnt[b] - cnt[a]; }).slice(0, 6);
+    $('weak').innerHTML = top.length ? top.map(function(id){ var q = QK.byId(id); return '<li><b>' + cnt[id] + ' 人答錯</b>｜' + q.u + '｜' + q.q.replace(/<[^>]+>/g, '') + '<br><span class="dim">正解：' + q.o[0] + '</span></li>'; }).join('') : '<li class="dim">學生作答後就會出現。</li>';
+    var cols = [['seat','座號'],['stepN','完成步驟']].concat(G.map(function(g){ return ['g_' + g.id, g.name]; })).concat([['quizBest','闖關最佳'],['acc','答對率'],['jar','錯題罐'],['badges','徽章'],['seen','最近上線']]);
+    var sorted = rows.slice().sort(function(a, b){ return (a[sortKey] > b[sortKey] ? 1 : a[sortKey] < b[sortKey] ? -1 : 0) * sortDir; });
+    $('tbl').innerHTML = '<tr>' + cols.map(function(c){ return '<th data-k="' + c[0] + '">' + c[1] + (sortKey === c[0] ? (sortDir > 0 ? ' ▲' : ' ▼') : '') + '</th>'; }).join('') + '</tr>' +
+      sorted.map(function(r){ return '<tr><td>' + r.seat + ' 號</td><td>' + U.map(function(u){ return '<span title="' + u + '">' + C5.STEPS.map(function(_, k){ return '<i class="dot' + (k < (r.steps[u] || []).length ? ' on' : '') + '"></i>'; }).join('') + '</span>'; }).join(' ') + ' ' + r.stepN + '</td>' +
+        G.map(function(g){ return '<td class="c">' + (r['g_' + g.id] || '') + '</td>'; }).join('') +
+        '<td class="c">' + (r.quizBest >= 0 ? r.quizBest + '%' : '') + '</td><td class="c"><span class="acc ' + (r.acc >= 0 ? cls(r.acc) : '') + '">' + (r.acc >= 0 ? Math.round(r.acc * 100) + '%' : '') + '</span></td><td class="c">' + (r.jar || '') + '</td><td class="c">' + r.badges + '</td><td class="c dim">' + (r.seen ? new Date(r.seen).toLocaleDateString('zh-TW', { month:'numeric', day:'numeric' }) : '') + '</td></tr>'; }).join('');
+    $('tbl').querySelectorAll('th').forEach(function(th){ th.addEventListener('click', function(){ var k = th.getAttribute('data-k'); if(sortKey === k) sortDir = -sortDir; else { sortKey = k; sortDir = k === 'seat' ? 1 : -1; } render(); }); });
+  }
+  function demo(){
+    $('locked').hidden = true; $('app').hidden = false;
+    $('cls').innerHTML = '<option>示範 701 班</option>'; $('note').textContent = '這是隨機產生的示範資料';
+    var ids = QK.all.map(function(q){ return q.id; });
+    rows = [];
+    for(var n = 1; n <= 26; n++){
+      var lvl = Math.random(), steps = {}, mastery = {}, answers = [], data = {};
+      U.forEach(function(u){ var k = Math.min(4, Math.floor(lvl * 5 + Math.random() * 2)); steps[u] = C5.STEPS.slice(0, k).map(function(s){ return s.id; }); var t = Math.floor(lvl * 20); mastery[u] = { n:t, ok:Math.round(t * (.4 + lvl * .55)) }; });
+      for(var a = 0; a < 12; a++){ answers.push({ q:ids[Math.floor(Math.random() * ids.length)], ok:Math.random() < .3 + lvl * .6 ? 1 : 0 }); }
+      data.steps = steps; data.mastery = mastery; data.answers = answers; data.badges = new Array(Math.floor(lvl * 10)); data.wrongjar = new Array(Math.floor((1 - lvl) * 8));
+      data.quizlog = lvl > .2 ? [{ n:10, ok:Math.round(4 + lvl * 6) }] : [];
+      G.forEach(function(g){ data['best-' + g.id] = lvl > .3 ? Math.round(40 + Math.random() * 80) : 0; });
+      rows.push(toRow('demo-' + n, n, function(k, def){ return data[k] != null ? data[k] : def; }, Date.now() - Math.random() * 6e8));
+    }
+    render();
+    $('polls').innerHTML = POLLS.map(function(p){ var v = {}; for(var k = 0; k < 26; k++){ v[k] = String(Math.floor(Math.random() * p.o.length)) + (p.id === 'bear-threat' ? ',' + Math.floor(Math.random() * 3) : ''); } return pollHtml(p, v); }).join('');
+  }
+})();
+</script>
+</body>
+</html>

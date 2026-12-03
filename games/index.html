@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>巡守隊訓練場｜下冊第5章 生物多樣性與生態保育｜黏土守護谷</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700&family=Noto+Sans+TC:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="../css/style.css">
+<script src="https://batyunching.github.io/bio/js/account.js" data-chapter="b2ch5" data-prefix="b2ch5."></script>
+</head>
+<body data-page="games" data-root="../">
+<main class="wrap">
+  <section class="card mt">
+    <div class="game-hero" style="grid-template-columns:auto 1fr">
+      <span class="gh-ic stop" id="heroIc"></span>
+      <div>
+        <span class="gh-code">GUARDIAN TRAINING GROUND</span>
+        <h1>巡守隊訓練場</h1>
+        <p>把第5章學到的保育本領拿來玩！每款遊戲都有<b>練習模式</b>（有提示、不計分）和<b>挑戰模式</b>（計分、上<b>班級排行榜</b>）。挑戰模式拿到 <b>100 分以上</b>就能得到遊戲徽章。</p>
+      </div>
+    </div>
+    <div class="mt" id="talk"></div>
+  </section>
+  <section class="mt2"><div class="games-grid" id="grid"></div></section>
+</main>
+<script src="../js/clay.js"></script>
+<script src="../js/common.js"></script>
+<script src="../js/board.js"></script>
+<script>
+(function(){
+  'use strict';
+  var $ = C5.$;
+  $('heroIc').innerHTML = CLAY.svg('dog', 96, { mood:'wow' });
+  C5.talk('talk', [
+    { who:'tiger', mood:'happy', t:'訓練場開門囉！我最推薦「石小虎回家路」，幫我設計一條安全的回家路線吧！' },
+    { who:'bear', mood:'wow', t:'每一款遊戲都對應守護谷的一個地區，玩之前可以先去那裡看重點卡喔。' }
+  ]);
+  $('grid').innerHTML = GAME.list.map(function(g){
+    var b = C5.badges.info(g.badge), has = C5.badges.has(g.badge);
+    return '<a class="gcard" href="' + g.href + '" style="--gc:' + g.color + '"><div class="gc-top"><span class="bob">' + CLAY.token(g.glyph, 70, g.color) + '</span><div><h2>' + g.name + '</h2><span class="gc-sub">' + g.sub + '</span></div></div>' +
+      '<p>' + g.how + '</p><div class="gc-foot"><span>最高分 ' + BOARD.best(g.id) + '</span><span style="display:inline-flex;align-items:center;gap:4px" title="' + b.how + '"><span style="display:inline-block;' + (has ? '' : 'filter:grayscale(1) opacity(.4)') + '">' + CLAY.svg('medal', 36, { color:b.color, text:b.text }) + '</span>' + (has ? '已得到' : b.name) + '</span></div></a>';
+  }).join('');
+})();
+</script>
+</body>
+</html>

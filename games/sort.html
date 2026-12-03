@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>三層次黏土分裝機｜下冊第5章 生物多樣性與生態保育｜黏土守護谷</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700&family=Noto+Sans+TC:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="../css/style.css">
+<script src="https://batyunching.github.io/bio/js/account.js" data-chapter="b2ch5" data-prefix="b2ch5."></script>
+</head>
+<body data-page="games" data-root="../">
+<style>
+.belt{ position:relative; height:190px; border-radius:24px; background:repeating-linear-gradient(90deg, #B9A58E 0 26px, #A8937B 26px 52px); box-shadow:inset 0 -10px 0 rgba(0,0,0,.12), 0 6px 0 rgba(74,52,38,.12); overflow:hidden; }
+.belt.run{ animation:beltMove .8s steps(4) infinite; }
+@keyframes beltMove{ from{ background-position:0 0; } to{ background-position:52px 0; } }
+.card-s{ position:absolute; top:22px; left:-260px; width:240px; min-height:140px; background:var(--paper); border-radius:20px; padding:12px 14px; box-shadow:0 6px 0 rgba(74,52,38,.2); font:700 1.02rem var(--read); cursor:grab; touch-action:none; user-select:none; display:flex; gap:10px; align-items:center; }
+.card-s svg{ width:56px; height:56px; flex:0 0 56px; }
+.card-s.drag{ cursor:grabbing; transition:none; z-index:20; }
+.card-s .hint{ display:block; font:500 .78rem var(--read); color:var(--dim); margin-top:4px; }
+.jars3{ display:grid; grid-template-columns:repeat(3, 1fr); gap:12px; margin-top:14px; }
+.jar3{ border:none; background:none; cursor:pointer; text-align:center; font:700 1.05rem var(--title); color:var(--ink); padding:6px; border-radius:22px; }
+.jar3 svg{ width:100%; max-width:120px; height:auto; display:block; margin:0 auto; }
+.jar3 small{ display:block; font:500 .78rem var(--read); color:var(--dim); }
+.jar3.over, .jar3:hover{ background:color-mix(in srgb, var(--lake) 20%, transparent); }
+.cmp{ display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+.cmp button{ border:none; border-radius:24px; padding:14px; background:var(--paper); color:var(--ink); cursor:pointer; font:700 1rem var(--read); box-shadow:0 5px 0 rgba(74,52,38,.14); min-height:150px; display:flex; flex-direction:column; align-items:center; gap:8px; }
+.cmp button .row{ display:flex; flex-wrap:wrap; justify-content:center; gap:2px; font-size:1.5rem; }
+.cmp button.ok{ background:#CDEBC2; } .cmp button.ng{ background:#F6C9BF; }
+@media (max-width:560px){ .card-s{ width:200px; font-size:.92rem; } }
+</style>
+<main class="wrap">
+  <div id="hero"></div>
+  <section class="card mt">
+    <div id="mode"></div>
+    <div class="hud mt"><span id="stage">第 1 關：分裝情境卡</span><span>第 <b id="qn">1</b> / <b id="qt">12</b> 題</span><span>分數 <b id="sc">0</b></span><span>連續答對 <b id="combo">0</b></span></div>
+    <div id="game" class="mt"></div>
+    <div class="btns mt"><button class="btn" id="start" type="button">▶ 開始</button></div>
+  </section>
+  <div id="end" hidden></div>
+</main>
+<script src="../js/clay.js"></script>
+<script src="../js/common.js"></script>
+<script src="../js/board.js"></script>
+<script>
+(function(){
+  'use strict';
+  var $ = C5.$;
+  var lb = GAME.hero($('hero'), 'sort');
+  var M = GAME.mode($('mode'));
+  window.TEACH_TIP = '<p>投影時可請各組輪流上台拖卡片，用左下角「分組計分」加分。第 2 關的比較題適合全班先舉手表決。</p>';
+  var LV = ['遺傳多樣性', '物種多樣性', '生態系多樣性'], JC = ['#F2C9A0', '#B7E38F', '#A9D6EC'];
+  var CARDS = [
+    ['同一窩小狗，毛色有黑有白有花', 0, '🐶', '同一種、個體不同'], ['稻米有許多不同的品種', 0, '🌾', '同一種、品種不同'], ['人的血型有 A、B、O、AB 型', 0, '🩸', '同一種、遺傳特徵不同'],
+    ['同一種蝸牛，殼上的花紋各不相同', 0, '🐌', '同一種、花紋不同'], ['柴犬、貴賓狗、黃金獵犬', 0, '🐕', '品種不同但都是狗'], ['從原生山茶育種出新的茶樹品種', 0, '🍵', '選擇基因與性狀'],
+    ['一片森林裡記錄到 300 種昆蟲', 1, '🐞', '種類的多寡'], ['溪流裡同時住著魚、蝦、螃蟹和水生昆蟲', 1, '🦀', '種類的多寡'], ['校園裡記錄到 50 種鳥', 1, '🐦', '種類的多寡'], ['熱帶雨林的動植物種類非常多', 1, '🦜', '種類的多寡'],
+    ['臺灣從海邊到高山，有珊瑚礁、紅樹林、森林、高山草原', 2, '🏔️', '環境種類的多寡'], ['一個鄉鎮同時有溼地、沙灘和海岸林', 2, '🏝️', '環境種類的多寡'], ['一條河從上游森林一路流到河口紅樹林', 2, '🏞️', '環境種類的多寡'], ['墾丁有珊瑚礁、草原和熱帶季風林', 2, '🪸', '環境種類的多寡']
+  ];
+  var CMP = [
+    { q:'哪一邊的<b>物種多樣性</b>比較高？', a:['只種一種草的草坪', '🌱🌱🌱🌱🌱🌱'], b:['有野花、昆蟲、小鳥的野地', '🌼🦋🐞🌿🐦🍄'], ans:'b', e:'野地裡生物種類比較多。' },
+    { q:'病蟲害來襲時，哪一座果園比較可能保住收成？', a:['只種一個品種的香蕉園', '🍌🍌🍌🍌🍌🍌'], b:['混種多個品種的香蕉園', '🍌🟡🍌🟢🍌🟠'], ans:'b', e:'品種多，遺傳多樣性高，比較可能有抗病的植株。' },
+    { q:'哪一邊的<b>生態系多樣性</b>比較高？', a:['有森林、溪流、溼地的山谷', '🌲🏞️🪷'], b:['只有一大片停車場', '🅿️🚗🚗'], ans:'a', e:'棲地種類多，生態系多樣性高。' },
+    { q:'哪一個族群的<b>遺傳多樣性</b>比較高？', a:['只剩 10 隻、彼此都是親戚的族群', '🦌🦌'], b:['有上千隻、個體差異很大的族群', '🦌🦌🦌🦌🦌🦌'], ans:'b', e:'個體多、差異大，基因的種類比較多。' },
+    { q:'哪一個生態系的食物網比較複雜、比較穩定？', a:['生物種類豐富的熱帶雨林', '🐒🦜🐸🐍🌳🍄'], b:['只種一種作物的大農田', '🌽🌽🌽🌽'], ans:'a', e:'物種多樣性高，食物網複雜，比較能維持平衡。' }
+  ];
+  var list, i, score, combo, timer = 0, raf = 0, card, busy;
+  function speed(){ return M.practice() ? 15000 : Math.max(4200, 8000 - i * 330); }
+  $('start').addEventListener('click', start);
+  function start(){
+    $('start').hidden = true; $('end').hidden = true;
+    list = C5.shuffle(CARDS).slice(0, 12); i = 0; score = 0; combo = 0; paint();
+    $('stage').textContent = '第 1 關：分裝情境卡'; $('qt').textContent = list.length;
+    $('game').innerHTML = '<p class="tip">把卡片拖進正確的黏土罐，或卡片還在輸送帶上時直接點黏土罐。卡片跑出右邊就算漏接！</p><div class="belt run" id="belt"></div><div class="jars3" id="jars">' + LV.map(function(l, k){ return '<button type="button" class="jar3" data-k="' + k + '">' + CLAY.svg('jar', 120, { color:JC[k], text:l.slice(0, 2) }) + l + '<small>' + ['同種個體間的差異','生物種類的多寡','棲地與群集的種類'][k] + '</small></button>'; }).join('') + '</div><div id="say" class="mt"></div>';
+    $('jars').querySelectorAll('.jar3').forEach(function(j){ j.addEventListener('click', function(){ if(card && !busy) judge(+j.getAttribute('data-k')); }); });
+    next();
+  }
+  function paint(){ $('qn').textContent = Math.min(i + 1, list.length); $('sc').textContent = score; $('combo').textContent = combo; }
+  function next(){
+    if(i >= list.length){ round2(); return; }
+    paint(); busy = false;
+    var c = list[i], el = document.createElement('div'); el.className = 'card-s';
+    el.innerHTML = CLAY.token(c[2], 56, '#F3E8D2') + '<span>' + c[0] + (M.practice() ? '<span class="hint">提示：' + c[3] + '</span>' : '') + '</span>';
+    $('belt').appendChild(el); card = el;
+    var w = $('belt').clientWidth, t0 = performance.now(), dur = speed();
+    cancelAnimationFrame(raf);
+    (function step(now){
+      if(card !== el || el.classList.contains('drag')){ if(card === el) raf = requestAnimationFrame(step); return; }
+      var p = (now - t0) / dur; el.style.left = (-250 + p * (w + 260)) + 'px';
+      if(p >= 1){ miss(); return; }
+      raf = requestAnimationFrame(step);
+    })(t0);
+    drag(el, function(){ t0 = performance.now() - (parseFloat(el.style.left) + 250) / (w + 260) * dur; });
+  }
+  function drag(el, resume){
+    var sx, sy, ox, oy;
+    el.addEventListener('pointerdown', function(e){ if(busy) return; el.setPointerCapture(e.pointerId); el.classList.add('drag'); sx = e.clientX; sy = e.clientY; ox = parseFloat(el.style.left) || 0; oy = 22; });
+    el.addEventListener('pointermove', function(e){ if(!el.classList.contains('drag')) return; el.style.left = (ox + e.clientX - sx) + 'px'; el.style.top = (oy + e.clientY - sy) + 'px'; var j = jarAt(e); $('jars').querySelectorAll('.jar3').forEach(function(x){ x.classList.toggle('over', x === j); }); });
+    el.addEventListener('pointerup', function(e){ if(!el.classList.contains('drag')) return; el.classList.remove('drag'); var j = jarAt(e); $('jars').querySelectorAll('.jar3').forEach(function(x){ x.classList.remove('over'); });
+      if(j){ judge(+j.getAttribute('data-k')); } else { el.style.top = '22px'; resume(); } });
+  }
+  function jarAt(e){ var hit = null; $('jars').querySelectorAll('.jar3').forEach(function(j){ var r = j.getBoundingClientRect(); if(e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top - 30 && e.clientY <= r.bottom) hit = j; }); return hit; }
+  function judge(k){
+    busy = true; cancelAnimationFrame(raf);
+    var c = list[i], ok = k === c[1], el = card; card = null;
+    if(ok){ combo++; score += 10 + (combo >= 3 ? 2 * (combo - 2) : 0); C5.sound.play('ok'); }
+    else { combo = 0; C5.sound.play('ng'); }
+    C5.talk('say', [{ who:ok ? 'bear' : 'tiger', mood:ok ? 'wow' : 'think', t:(ok ? '答對了！' : '噗～被罐子吐出來了。') + '「' + c[0] + '」屬於<b>' + LV[c[1]] + '</b>（' + c[3] + '）。' }]);
+    el.style.transition = 'opacity .3s steps(3)'; el.style.opacity = 0;
+    var jar = $('jars').querySelector('[data-k="' + k + '"]'); C5.squish(jar); if(!ok) jar.classList.add('shake');
+    setTimeout(function(){ jar.classList.remove('shake'); el.remove(); i++; next(); }, ok ? 700 : 1500);
+  }
+  function miss(){
+    busy = true; var c = list[i], el = card; card = null; combo = 0; C5.sound.play('ng');
+    C5.talk('say', [{ who:'tiger', mood:'sad', t:'漏接了！「' + c[0] + '」應該放進<b>' + LV[c[1]] + '</b>。' }]);
+    setTimeout(function(){ el.remove(); i++; next(); }, 1300);
+  }
+  function round2(){
+    $('belt').classList.remove('run');
+    var qs = C5.shuffle(CMP).slice(0, 4), k = 0;
+    $('stage').textContent = '第 2 關：比一比'; $('qt').textContent = qs.length;
+    function show(){
+      if(k >= qs.length){ end(); return; }
+      var q = qs[k]; $('qn').textContent = k + 1;
+      $('game').innerHTML = '<h3>' + q.q + '</h3><div class="cmp"><button type="button" data-s="a"><span class="row">' + q.a[1] + '</span>' + q.a[0] + '</button><button type="button" data-s="b"><span class="row">' + q.b[1] + '</span>' + q.b[0] + '</button></div><div id="say" class="mt"></div>';
+      $('game').querySelectorAll('.cmp button').forEach(function(b){ b.addEventListener('click', function(){
+        var ok = b.getAttribute('data-s') === q.ans;
+        $('game').querySelectorAll('.cmp button').forEach(function(x){ x.disabled = true; if(x.getAttribute('data-s') === q.ans) x.classList.add('ok'); });
+        if(!ok) b.classList.add('ng'); else score += 15;
+        $('sc').textContent = score; C5.sound.play(ok ? 'ok' : 'ng');
+        C5.talk('say', [{ who:ok ? 'bear' : 'ping', mood:ok ? 'wow' : 'think', t:(ok ? '沒錯！' : '再想想～') + q.e }]);
+        setTimeout(function(){ k++; show(); }, ok ? 1200 : 2200);
+      }); });
+    }
+    show();
+  }
+  function end(){
+    $('game').innerHTML = ''; $('start').hidden = false; $('start').textContent = '▶ 再玩一次';
+    GAME.finish({ game:'sort', score:score, practice:M.practice(), el:$('end'), board:lb, who:'bear',
+      msg:'這回合得到 <b>' + score + '</b> 分。記住口訣：<b>同種差異看遺傳、種類多少看物種、環境多樣看生態系</b>。', again:start });
+  }
+})();
+</script>
+</body>
+</html>

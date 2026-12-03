@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>下冊第5章 生物多樣性與生態保育｜黏土守護谷</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700&family=Noto+Sans+TC:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="css/style.css">
+<script src="https://batyunching.github.io/bio/js/account.js" data-chapter="b2ch5" data-prefix="b2ch5."></script>
+</head>
+<body data-page="home" data-root="./">
+<main class="wrap">
+  <div class="cover mt">
+    <div class="card">
+      <div class="sub">CLAY GUARDIAN VALLEY ・ 下冊 CHAPTER 5</div>
+      <h1 style="margin:.15em 0 .1em">生物多樣性與生態保育</h1>
+      <p class="dim" style="margin:0">黏土守護谷出現危機了！加入「守護谷巡守隊」，把灰灰暗暗的山谷一塊塊修好吧。</p>
+      <div class="cast" id="cast"></div>
+      <div id="story"></div>
+    </div>
+    <div class="card">
+      <h3 style="margin-bottom:.3em">🎬 怎麼使用這個網站</h3>
+      <div class="video-box" id="videoBox"></div>
+      <h3 class="mt" style="margin-bottom:0">🎒 我的巡守背包</h3>
+      <div class="bag">
+        <div class="it"><b id="bagStep">0</b>完成步驟 / <span id="bagStepN">12</span></div>
+        <div class="it"><b id="bagBadge">0</b>徽章 / <span id="bagBadgeN">14</span></div>
+        <div class="it"><b id="bagJar">0</b>錯題罐</div>
+      </div>
+    </div>
+  </div>
+
+  <h2 class="mt2">🗺 黏土守護谷地圖　<span class="dim" style="font:500 .9rem var(--read)">每一站都可以直接點進去，順序自己決定！</span></h2>
+  <div class="map valley" id="map"></div>
+  <p class="tip">灰色的區域還在等你修復；完成那一站，山谷就會恢復色彩。學習站的數字＝已完成步驟 / 4（小短劇、重點卡、小練習、遊戲）。</p>
+
+  <div class="grid2 mt2">
+    <div class="card">
+      <h3>🧭 建議路線（依課本順序，可以不照著走）</h3>
+      <ul class="route" id="route"></ul>
+      <div class="btns mt"><a class="btn blue" href="games/index.html">🎮 巡守隊訓練場</a><a class="btn" href="quiz.html">🏆 闖關總複習</a><a class="btn ghost" href="mistakes.html">🫙 錯題罐</a></div>
+      <p class="tip mt">老師請到 <a href="teacher.html">👩‍🏫 老師進度室</a> 查看全班進度。老師帳號登入後，右上角可以切換「授課模式」。</p>
+    </div>
+    <div class="card">
+      <h3>🏅 黏土徽章牆</h3>
+      <div class="medals" id="medals"></div>
+    </div>
+  </div>
+</main>
+<script src="js/clay.js"></script>
+<script src="js/common.js"></script>
+<script src="js/valley.js"></script>
+<script>
+(function(){
+  'use strict';
+  var $ = C5.$, U = C5.UNITS;
+  window.TEACH_TIP = '<p>建議上課順序：開場小劇場（10 分）→ 5-1（1 節）→ 5-2（2 節）→ 5-3（2 節）→ 重點整理與總複習（1 節）。</p><p>授課模式下：小短劇按「下一格」播放、重點卡關鍵字遮住、小練習由老師公布答案。左下角有計時器、抽座號與分組計分。</p>';
+  $('cast').innerHTML = [['bear','糰糰熊・巡守隊長'],['tiger','石小虎・生態偵探'],['zao','藻藻・水域小醫生'],['ping','萍萍・保育小隊長']].map(function(c, i){
+    return '<div class="c"><span class="stop" style="animation-delay:' + (i * .15) + 's">' + CLAY.svg(c[0], 92, { mood:'happy' }) + '</span>' + c[1] + '</div>'; }).join('');
+  C5.talk('story', [
+    { who:'bear', mood:'wow', t:'我是巡守隊長糰糰熊！最近山谷裡的道路、汙水和外來客愈來愈多，好多朋友都住不下去了。' },
+    { who:'ping', mood:'happy', t:'先到「巡守站」看開場小劇場，再一站一站學會怎麼守護生物多樣性吧！' }
+  ]);
+  $('videoBox').innerHTML = C5.VIDEO_ID ? '<iframe src="https://www.youtube-nocookie.com/embed/' + C5.VIDEO_ID + '?rel=0" title="黏土守護谷使用說明" allowfullscreen></iframe>' :
+    '<div>' + CLAY.svg('bear', 70, { mood:'think' }) + '<br>教學影片準備中～<br>先點地圖上的巡守站開始吧！</div>';
+
+  var t = C5.progress.total();
+  $('bagStep').textContent = t.done; $('bagStepN').textContent = t.total;
+  $('bagBadge').textContent = C5.badges.list().length; $('bagBadgeN').textContent = C5.BADGE_LIST.length;
+  $('bagJar').textContent = C5.wrongJar.list().length;
+
+  /* 地圖上的五個地點：巡守站（開場）、三個學習站、瞭望台（重點整理） */
+  var SPOTS = [
+    { k:'intro', lab:'開場 巡守站', page:'intro.html', pin:'🛖', hex:'#F2A65A', pos:[16, 30], done:C5.badges.has('intro'), prog:C5.badges.has('intro') ? '已完成' : '從這裡開始' },
+    { k:'5-1', pos:[38, 62] }, { k:'5-2', pos:[62, 34] }, { k:'5-3', pos:[80, 70] },
+    { k:'summary', lab:'山頂瞭望台', page:'summary.html', pin:'🔭', hex:'#9A6BC2', pos:[86, 22], done:C5.badges.has('summary'), prog:'重點整理' }
+  ].map(function(s){
+    if(!U[s.k]) return s;
+    var u = U[s.k], p = C5.progress.unit(s.k);
+    return { k:s.k, lab:s.k + ' ' + u.place, page:u.page, pin:{ '5-1':'🌳', '5-2':'🏘️', '5-3':'🪷' }[s.k], hex:u.hex, pos:s.pos, done:p.done === p.total, prog:p.done + ' / ' + p.total };
+  });
+  var healed = {}; SPOTS.forEach(function(s){ healed[s.k] = s.done; });
+  $('map').innerHTML = VALLEY.svg(healed) + SPOTS.map(function(s, i){
+    return '<a class="spot' + (s.done ? ' done' : '') + '" href="' + s.page + '" style="left:' + s.pos[0] + '%;top:' + s.pos[1] + '%"><span class="pin bob" style="animation-delay:' + i * .2 + 's">' + CLAY.token(s.pin, 96, s.hex) + '</span><span class="lab">' + s.lab + '</span><span class="prog">' + s.prog + '</span></a>';
+  }).join('');
+  $('route').innerHTML = SPOTS.map(function(s){ var sub = U[s.k] ? U[s.k].name + '｜課本 ' + U[s.k].pages : s.k === 'intro' ? '生活情境小劇場：臺灣黑熊怎麼了？' : '心智圖重點整理＋國家公園黏土章'; return '<li><a href="' + s.page + '"><span class="num" style="background:' + s.hex + '">' + (U[s.k] ? s.k : s.k === 'intro' ? '開場' : '整理') + '</span><span><b>' + s.lab.replace(/^5-\d /, '') + '</b><br><span class="dim" style="font-size:.85rem">' + sub + '</span></span><span style="margin-left:auto" class="dim">' + s.prog + '</span></a></li>'; }).join('');
+  $('medals').innerHTML = C5.BADGE_LIST.map(function(b){ var has = C5.badges.has(b.id); return '<div class="md' + (has ? '' : ' off') + '" title="' + b.how + '">' + CLAY.svg('medal', 64, { color:b.color, text:b.text }) + b.name + '<br><span style="font-size:.66rem">' + (has ? '已得到' : b.how) + '</span></div>'; }).join('');
+})();
+</script>
+</body>
+</html>

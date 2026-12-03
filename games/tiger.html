@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>石小虎的回家路｜下冊第5章 生物多樣性與生態保育｜黏土守護谷</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700&family=Noto+Sans+TC:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="../css/style.css">
+<script src="https://batyunching.github.io/bio/js/account.js" data-chapter="b2ch5" data-prefix="b2ch5."></script>
+</head>
+<body data-page="games" data-root="../">
+<style>
+.tools{ display:flex; gap:8px; flex-wrap:wrap; }
+.tool{ display:inline-flex; align-items:center; gap:6px; min-height:52px; border:none; border-radius:999px; padding:6px 14px; background:var(--paper); color:var(--ink); font:700 .92rem var(--read); cursor:pointer; box-shadow:0 4px 0 rgba(74,52,38,.16); }
+.tool.on{ background:var(--ink); color:#fff; }
+.tool small{ font-weight:500; opacity:.8; }
+.grid{ display:grid; grid-template-columns:repeat(8, 1fr); gap:4px; background:#8FB96F; padding:8px; border-radius:24px; box-shadow:inset 0 -8px 0 rgba(0,0,0,.1), 0 6px 0 rgba(74,52,38,.12); max-width:760px; margin:0 auto; }
+.tile{ position:relative; aspect-ratio:1; border:none; border-radius:14px; cursor:pointer; font-size:clamp(1rem, 3.6vw, 1.9rem); display:flex; align-items:center; justify-content:center; padding:0; box-shadow:inset 0 -4px 0 rgba(0,0,0,.12); }
+.tile .add{ position:absolute; right:2px; bottom:0; font-size:.62em; }
+.tile.warn{ outline:3px dashed #D9604C; outline-offset:-3px; }
+.tile.path{ box-shadow:inset 0 0 0 4px #F6C945, inset 0 -4px 0 rgba(0,0,0,.12); }
+.t-F{ background:#5E9A55; } .t-E{ background:#C9E3A6; } .t-R{ background:#9A9A9A; } .t-P{ background:#79B4D9; } .t-L{ background:#B0A898; } .t-G{ background:#BFD8E8; } .t-T{ background:#E9D7A8; } .t-D, .t-M{ background:#4E8C40; }
+.t-E.cor{ background:#7FB77E; }
+.tiger-tok{ position:absolute; inset:8%; z-index:3; pointer-events:none; }
+.tiger-tok svg{ width:100%; height:100%; }
+.legend{ display:flex; gap:6px 14px; flex-wrap:wrap; font-size:.85rem; color:var(--dim); }
+.events{ display:grid; gap:6px; }
+.events li{ list-style:none; background:var(--paper); border-radius:14px; padding:6px 12px; }
+.events li.bad{ background:#F6C9BF; } .events li.good{ background:#CDEBC2; }
+html.dark .events li.bad{ background:#6A332C; } html.dark .events li.good{ background:#35552F; }
+</style>
+<main class="wrap">
+  <div id="hero"></div>
+  <section class="card mt">
+    <div id="mode"></div>
+    <div class="hud mt"><span>第 <b id="lv">1</b> / 3 關</span><span>還要蓋 <b id="need">3</b> 棟房子</span><span>經費 <b id="coin">0</b> 💰</span><span>總分 <b id="sc">0</b></span></div>
+    <div id="brief" class="mt"></div>
+    <div class="tools mt" id="tools"></div>
+    <div class="grid mt" id="grid"></div>
+    <div class="legend mt">🌳 森林　🌱 空地　🛣 道路　💧 螢火蟲池塘　💡 路燈　🏢 玻璃大樓　🏠 鎮民房子　🐾 石小虎的家　💕 石虎媽媽的森林</div>
+    <div class="btns mt"><button class="btn ghost" id="check" type="button">🔍 預覽檢查（練習模式）</button><button class="btn" id="run" type="button">🌙 天黑了，石小虎出發！</button><button class="btn ghost sm" id="reset" type="button">🔄 這關重來</button></div>
+    <div id="result" class="mt"></div>
+  </section>
+  <div id="end" hidden></div>
+</main>
+<script src="../js/clay.js"></script>
+<script src="../js/common.js"></script>
+<script src="../js/board.js"></script>
+<script>
+(function(){
+  'use strict';
+  var $ = C5.$;
+  var lb = GAME.hero($('hero'), 'tiger');
+  var M = GAME.mode($('mode'), function(){ $('check').hidden = !M.practice(); });
+  window.TEACH_TIP = '<p>建議全班一起玩第 1 關：先讓學生預測「石小虎會在哪裡出事」，再按出發。可討論：生態廊道、動物通道、減光路燈、防撞貼紙分別解決課本的哪一個問題？</p>';
+  var LEVELS = [
+    { need:3, coin:4, map:['FFFEEFFF','DFFRFFFM','FFERFEFF','EEERFEEE','EEERTTEE'], brief:'鎮上要蓋 3 棟新房子。可是一條新馬路切過了森林……' },
+    { need:3, coin:8, map:['DFFFEPPE','FFFRELEE','FFFRGEFF','EEFREEFM','TTEREEFF'], brief:'這次森林被馬路和空地隔開了，池塘邊還有螢火蟲。想想看要怎麼讓石小虎走到右邊的森林？' },
+    { need:4, coin:7, map:['DFFRFFEP','FFFRFFLP','EEERFFGE','ETERRRRR','EEEEFFFM'], brief:'小鎮變大了：兩條馬路、一棟玻璃大樓、還有螢火蟲池塘旁的路燈。經費很有限喔！' }
+  ];
+  var TOOLS = [
+    { id:'house', n:'🏠 蓋房子', c:0, on:'FE', tip:'蓋在空地或森林（蓋在森林會讓森林消失）' },
+    { id:'cor', n:'🌳 生態廊道', c:2, on:'E', tip:'在空地種樹，讓森林連起來' },
+    { id:'tun', n:'🕳 動物通道', c:2, on:'R', tip:'在道路下方做通道，動物不必穿越馬路' },
+    { id:'dim', n:'💡 減光路燈', c:1, on:'L', tip:'換成低亮度、向下照的路燈' },
+    { id:'stk', n:'🪟 防撞貼紙', c:1, on:'G', tip:'玻璃貼上貼紙，鳥看得見' }
+  ];
+  var GLY = { F:'🌳', E:'🌱', R:'🛣', P:'💧', L:'💡', G:'🏢', T:'🏠', D:'🐾', M:'💕' };
+  var ADD = { house:'🏠', cor:'🌳', tun:'🕳', dim:'🔅', stk:'🪟' };
+  var lv = 0, total = 0, tool = 'house', G, coin, busy = false, results = [];
+  function load(){
+    var L = LEVELS[lv]; coin = L.coin; busy = false;
+    G = L.map.map(function(r){ return r.split('').map(function(t){ return { t:t, add:null }; }); });
+    $('lv').textContent = lv + 1; $('result').innerHTML = '';
+    C5.talk('brief', [{ who:'tiger', mood:'think', t:L.brief + '<br><span class="dim">選工具 → 點格子放下；再點一次可以拆掉。房子蓋夠了才能出發。</span>' }]);
+    paint();
+  }
+  function houses(){ var n = 0; G.forEach(function(r){ r.forEach(function(c){ if(c.add === 'house') n++; }); }); return n; }
+  function paint(){
+    $('tools').innerHTML = TOOLS.map(function(t){ return '<button type="button" class="tool' + (t.id === tool ? ' on' : '') + '" data-t="' + t.id + '" title="' + t.tip + '">' + t.n + ' <small>' + (t.c ? t.c + '💰' : '免費') + '</small></button>'; }).join('');
+    $('tools').querySelectorAll('.tool').forEach(function(b){ b.addEventListener('click', function(){ tool = b.getAttribute('data-t'); C5.sound.play('sel'); paint(); C5.toast(TOOLS.filter(function(t){ return t.id === tool; })[0].tip); }); });
+    $('grid').innerHTML = G.map(function(r, y){ return r.map(function(c, x){
+      var g = c.add === 'house' ? '🏠' : c.add === 'cor' ? '🌳' : GLY[c.t];
+      return '<button type="button" class="tile t-' + c.t + (c.add === 'cor' ? ' cor' : '') + '" data-x="' + x + '" data-y="' + y + '" aria-label="' + c.t + '">' + g + (c.add && c.add !== 'house' && c.add !== 'cor' ? '<span class="add">' + ADD[c.add] + '</span>' : '') + '</button>'; }).join(''); }).join('');
+    $('grid').querySelectorAll('.tile').forEach(function(b){ b.addEventListener('click', function(){ place(+b.getAttribute('data-x'), +b.getAttribute('data-y')); }); });
+    var need = LEVELS[lv].need - houses();
+    $('need').textContent = Math.max(0, need); $('coin').textContent = coin; $('sc').textContent = total;
+    $('run').disabled = need > 0 || busy;
+    $('check').hidden = !M.practice();
+  }
+  function place(x, y){
+    if(busy) return;
+    var c = G[y][x], t = TOOLS.filter(function(k){ return k.id === tool; })[0];
+    if(c.add){ var old = TOOLS.filter(function(k){ return k.id === c.add; })[0]; coin += old.c; c.add = null; C5.sound.play('squish'); paint(); return; }
+    if(t.on.indexOf(c.t) < 0){ C5.toast('「' + t.n + '」只能放在：' + t.on.split('').map(function(k){ return { F:'森林', E:'空地', R:'道路', L:'路燈', G:'玻璃大樓' }[k]; }).join('、')); C5.sound.play('ng'); return; }
+    if(tool === 'house' && houses() >= LEVELS[lv].need){ C5.toast('房子已經蓋夠了'); return; }
+    if(coin < t.c){ C5.toast('經費不夠了！想想看哪些設施最重要。'); C5.sound.play('ng'); return; }
+    coin -= t.c; c.add = tool; C5.sound.play('pop'); paint();
+  }
+  /* 判斷：石小虎能不能回家、會發生哪些問題 */
+  function passable(c){ return (c.t === 'F' && c.add !== 'house') || c.t === 'D' || c.t === 'M' || (c.t === 'E' && c.add === 'cor') || c.t === 'R'; }
+  function find(t){ for(var y = 0; y < G.length; y++) for(var x = 0; x < 8; x++) if(G[y][x].t === t) return [x, y]; }
+  function route(){
+    /* 最短路（穿越沒有動物通道的馬路代價很高） */
+    var s = find('D'), e = find('M'), H = G.length, dist = {}, prev = {}, Q = [[0, s[0], s[1]]];
+    dist[s] = 0;
+    while(Q.length){
+      Q.sort(function(a, b){ return a[0] - b[0]; });
+      var q = Q.shift(), x = q[1], y = q[2];
+      if(x === e[0] && y === e[1]) break;
+      [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function(d){
+        var nx = x + d[0], ny = y + d[1]; if(nx < 0 || ny < 0 || nx > 7 || ny >= H) return;
+        var c = G[ny][nx]; if(!passable(c)) return;
+        var w = c.t === 'R' && c.add !== 'tun' ? 20 : 1, nd = q[0] + w, k = [nx, ny];
+        if(dist[k] == null || nd < dist[k]){ dist[k] = nd; prev[k] = [x, y]; Q.push([nd, nx, ny]); }
+      });
+    }
+    if(dist[e] == null) return null;
+    var p = [e]; while(String(p[0]) !== String(s)) p.unshift(prev[p[0]]);
+    return p;
+  }
+  function near(x, y, test){ for(var dy = -1; dy <= 1; dy++) for(var dx = -1; dx <= 1; dx++){ var r = G[y + dy]; if(r && r[x + dx] && !(dx === 0 && dy === 0) && test(r[x + dx])) return true; } return false; }
+  function issues(){
+    var out = [], path = route();
+    if(!path) out.push({ k:'破碎化', t:'石小虎找不到連續的森林可以回家：<b>棲地破碎化</b>！族群被切成小塊，個體接觸的機會變少。', p:40 });
+    else path.forEach(function(q){ var c = G[q[1]][q[0]]; if(c.t === 'R' && c.add !== 'tun') out.push({ k:'路殺', t:'石小虎必須直接穿越馬路，差點被車撞：<b>路殺</b>風險！', p:30, x:q[0], y:q[1] }); });
+    G.forEach(function(r, y){ r.forEach(function(c, x){
+      if(c.t === 'L' && c.add !== 'dim' && near(x, y, function(n){ return n.t === 'P'; })) out.push({ k:'光害', t:'池塘邊的路燈太亮，螢火蟲無法順利求偶繁殖：<b>光害</b>！', p:20, x:x, y:y });
+      if(c.t === 'G' && c.add !== 'stk' && near(x, y, function(n){ return (n.t === 'F' && n.add !== 'house') || n.add === 'cor'; })) out.push({ k:'窗殺', t:'森林旁的玻璃大樓反射樹影，小鳥撞上去了：<b>窗殺</b>！', p:20, x:x, y:y });
+    }); });
+    return { list:out, path:path };
+  }
+  $('check').addEventListener('click', function(){
+    var r = issues(); $('grid').querySelectorAll('.tile').forEach(function(t){ t.classList.remove('warn', 'path'); });
+    r.list.forEach(function(i){ if(i.x != null){ var t = $('grid').querySelector('[data-x="' + i.x + '"][data-y="' + i.y + '"]'); if(t) t.classList.add('warn'); } });
+    $('result').innerHTML = '<ul class="events">' + (r.list.length ? r.list.map(function(i){ return '<li class="bad">⚠️ ' + i.t + '</li>'; }).join('') : '<li class="good">目前看起來沒有問題！</li>') + '</ul>';
+  });
+  $('reset').addEventListener('click', load);
+  $('run').addEventListener('click', function(){
+    if(busy) return; busy = true; paint();
+    var r = issues(), k = 0;
+    function done(){
+      var pen = r.list.reduce(function(s, i){ return s + i.p; }, 0), sc = Math.max(0, 100 - pen + coin * 5);
+      total += sc; results.push(sc); $('sc').textContent = total;
+      r.list.forEach(function(i){ if(i.x != null){ var t = $('grid').querySelector('[data-x="' + i.x + '"][data-y="' + i.y + '"]'); if(t) t.classList.add('warn'); } });
+      $('result').innerHTML = '<ul class="events">' + (r.path ? '<li class="good">🐾 石小虎' + (r.list.some(function(i){ return i.k === '路殺'; }) ? '驚險地' : '平安地') + '回到媽媽身邊了！</li>' : '') + r.list.map(function(i){ return '<li class="bad">⚠️ ' + i.t + '（－' + i.p + '）</li>'; }).join('') + (coin ? '<li class="good">💰 省下 ' + coin + ' 元經費（＋' + coin * 5 + '）</li>' : '') + '</ul>' +
+        '<p class="mt"><b>本關得分：' + sc + '</b></p><div class="btns"><button class="btn" id="nextLv" type="button">' + (lv < 2 ? '▶ 下一關' : '🏁 看總成績') + '</button><button class="btn ghost" id="retry" type="button">🔄 重玩這關</button></div>';
+      C5.sound.play(r.list.length ? 'ng' : 'win');
+      $('nextLv').addEventListener('click', function(){ if(lv < 2){ lv++; load(); } else finish(); });
+      $('retry').addEventListener('click', function(){ total -= results.pop(); load(); });
+    }
+    if(!r.path){ setTimeout(done, 400); return; }
+    (function walk(){
+      $('grid').querySelectorAll('.tiger-tok').forEach(function(t){ t.remove(); });
+      if(k >= r.path.length){ done(); return; }
+      var q = r.path[k], t = $('grid').querySelector('[data-x="' + q[0] + '"][data-y="' + q[1] + '"]');
+      t.classList.add('path'); t.insertAdjacentHTML('beforeend', '<span class="tiger-tok">' + CLAY.svg('tiger', 60, { mood:G[q[1]][q[0]].t === 'R' && G[q[1]][q[0]].add !== 'tun' ? 'wow' : 'happy' }) + '</span>');
+      C5.sound.play('tick'); k++; setTimeout(walk, 260);
+    })();
+  });
+  function finish(){
+    GAME.finish({ game:'tiger', score:total, practice:M.practice(), el:$('end'), board:lb, who:'tiger', pass:total >= 200, passHint:'三關總分 200 分以上',
+      msg:'三關總分 <b>' + total + '</b>（' + results.join('＋') + '）。開發前先想好<b>生態廊道、動物通道、減光、防撞</b>，鎮民和野生動物就能一起生活！', again:function(){ lv = 0; total = 0; results = []; load(); } });
+  }
+  load();
+})();
+</script>
+</body>
+</html>

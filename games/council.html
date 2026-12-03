@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>守護谷議事廳｜下冊第5章 生物多樣性與生態保育｜黏土守護谷</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700&family=Noto+Sans+TC:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="../css/style.css">
+<script src="https://batyunching.github.io/bio/js/account.js" data-chapter="b2ch5" data-prefix="b2ch5."></script>
+</head>
+<body data-page="games" data-root="../">
+<style>
+.case{ background:var(--paper); border-radius:24px; padding:14px 16px; box-shadow:0 4px 0 rgba(74,52,38,.12); }
+.case h3{ margin:0 0 6px; font:700 1.15rem var(--title); }
+.meters{ display:grid; gap:6px; max-width:520px; }
+.match{ display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.match .col{ display:grid; gap:8px; align-content:start; }
+.opt.pick{ outline:3px solid var(--lake); }
+.basket{ display:grid; grid-template-columns:repeat(auto-fit, minmax(120px, 1fr)); gap:8px; }
+.basket .btn{ min-height:56px; }
+@media (max-width:560px){ .match{ grid-template-columns:1fr; } }
+</style>
+<main class="wrap">
+  <div id="hero"></div>
+  <section class="card mt">
+    <div id="mode"></div>
+    <div class="hud mt"><span id="stage">第 1 關</span><span>分數 <b id="sc">0</b></span></div>
+    <div id="game" class="mt"></div>
+    <div class="btns mt"><button class="btn" id="start" type="button">▶ 開議</button></div>
+  </section>
+  <div id="end" hidden></div>
+</main>
+<script src="../js/clay.js"></script>
+<script src="../js/common.js"></script>
+<script src="../js/board.js"></script>
+<script>
+(function(){
+  'use strict';
+  var $ = C5.$;
+  var lb = GAME.hero($('hero'), 'council');
+  var M = GAME.mode($('mode'));
+  window.TEACH_TIP = '<p>第 1 關的三個開發案很適合分組辯論：每組先討論 2 分鐘，說出選擇的理由，再按下決定看量表變化。</p><p>沒有「標準答案」的地方，重點是讓學生說出<b>兼顧生態、經濟與民意</b>的理由。</p>';
+  var score = 0, mt = { eco:50, eco_n:'🌿 生態', econ:50, econ_n:'💰 經濟', pub:50, pub_n:'🗣️ 民意' };
+  function add(n){ score = Math.max(0, score + n); $('sc').textContent = score; }
+  $('start').addEventListener('click', start);
+  function start(){ score = 0; add(0); mt.eco = mt.econ = mt.pub = 50; $('start').hidden = true; $('end').hidden = true; stage1(); }
+  function meters(){
+    return '<div class="meters">' + ['eco', 'econ', 'pub'].map(function(k){ var v = Math.max(0, Math.min(100, mt[k])), c = v >= 60 ? 'var(--u1)' : v >= 35 ? '#E2A93C' : 'var(--u2)';
+      return '<div class="meter"><span>' + mt[k + '_n'] + '</span><span class="mt-t"><span class="mt-f" style="width:' + v + '%;background:' + c + '"></span></span><b>' + v + '</b></div>'; }).join('') + '</div>';
+  }
+
+  /* 第 1 關：三個開發案。e：[生態, 經濟, 民意] 的變化，p：得分 */
+  var CASES = [
+    { t:'海岸天然氣接收站', who:'bear', d:'海岸有一大片生長緩慢、要幾千年才形成的<b>藻礁</b>，也是許多生物的家。能源公司想在藻礁上蓋天然氣接收站。',
+      o:[ ['把接收站<b>移離藻礁</b>，改到外海一點的位置', [20, 5, 15], 20, '這就是觀新藻礁的真實做法：保護區成立後，接收站<b>移離藻礁</b>，生態和能源都兼顧。'],
+          ['先請專家和民眾做<b>公民科學調查</b>，再決定怎麼蓋', [10, 0, 10], 15, '調查能讓決策有根據，是好的第一步。'],
+          ['照原計畫直接蓋在藻礁上', [-35, 15, -15], 0, '藻礁一旦被破壞，幾千年都難以恢復，這是不可逆的損失。'],
+          ['全面停止所有能源建設', [5, -30, -15], 5, '大家仍需要用電，完全不發展會讓經濟和民生受影響，要找平衡點。'] ] },
+    { t:'山坡上的新公園', who:'tiger', d:'鎮公所想在山坡上蓋一座大公園，但那裡和<b>石虎的棲地重疊</b>，還有一條石虎常穿越的道路。',
+      o:[ ['先調查石虎分布，<b>避開核心棲地</b>，並設動物通道、減速標誌', [20, 5, 15], 20, '保留棲地連續、減少路殺，公園也能照樣蓋，是兼顧的方案。'],
+          ['舉辦<b>說明會、連署</b>，讓居民一起討論', [5, 0, 15], 10, '公民參與能凝聚共識，但還要搭配具體的保育設計。'],
+          ['照蓋，再加裝很多大型夜間照明', [-30, 10, -5], 0, '棲地被切碎，夜間強光還會造成<b>光害</b>，石虎更難生存。'],
+          ['把石虎全部抓到動物園，就不會擋到開發', [-30, 5, -20], 0, '把野生族群移走等於讓牠在野外消失，保育要守住的是<b>生物和棲地</b>。'] ] },
+    { t:'候鳥溼地要填平', who:'ping', d:'鎮旁有一片冬天會來很多<b>候鳥</b>的溼地，有人提議填平它來蓋停車場。',
+      o:[ ['依法<b>劃設保護區</b>，禁止填平和捕獵', [25, -5, 10], 20, '劃設保護區能從法律上守住棲地，停車場可另外找地方。', true],
+          ['發起<b>連署</b>，請政府依《濕地保育法》保護這片溼地', [15, 0, 15], 15, '請願、連署推動修法和保護，是公民行動的力量。'],
+          ['填平一半，另一半留給候鳥', [-15, 10, 0], 5, '棲地變小又破碎，候鳥可利用的空間大減。'],
+          ['全部填平蓋停車場', [-35, 15, -10], 0, '溼地消失，候鳥和許多水生生物都失去家園。'] ] }
+  ];
+  function stage1(){
+    var k = 0;
+    function next(){
+      if(k >= CASES.length){ var bonus = mt.eco >= 60 && mt.econ >= 35 && mt.pub >= 60; if(bonus) add(10);
+        $('stage').textContent = '第 1 關結算';
+        $('game').innerHTML = meters() + '<div class="explain pop-in">' + CLAY.svg('ping', 54, { mood:bonus ? 'wow' : 'think' }) + '<div>' + (bonus ? '三個量表都守住了！<b>兼顧獎勵 +10</b>。' : '有量表掉到黃區或紅區了。保育和開發要<b>取得平衡</b>，下次試試別的方案！') + '</div></div><div class="btns mt"><button class="btn" id="go2" type="button">▶ 第 2 關：國際公約配對</button></div>';
+        $('go2').addEventListener('click', stage2); return; }
+      var c = CASES[k], opts = C5.shuffle(c.o.slice());
+      $('stage').textContent = '第 1 關：開發案 ' + (k + 1) + ' / 3';
+      $('game').innerHTML = meters() + '<div class="case mt"><h3>📜 ' + c.t + '</h3><div id="say"></div></div><p class="tip mt">身為守護谷議員，你會怎麼表決？</p><div class="opts" id="o">' + opts.map(function(o, i){ return '<button type="button" class="opt" data-i="' + i + '">' + o[0] + '</button>'; }).join('') + '</div><div class="ans"></div>';
+      C5.talk('say', [{ who:c.who, mood:'think', t:c.d }]);
+      $('o').querySelectorAll('.opt').forEach(function(b){ b.addEventListener('click', function(){
+        var o = opts[+b.getAttribute('data-i')]; $('o').querySelectorAll('.opt').forEach(function(x){ x.disabled = true; });
+        b.classList.add(o[2] >= 15 ? 'ok' : 'ng');
+        mt.eco += o[1][0]; mt.econ += o[1][1]; mt.pub += o[1][2]; add(o[2]); C5.sound.play(o[2] >= 15 ? 'ok' : 'ng');
+        $('game').querySelector('.meters').outerHTML = meters();
+        var a = $('game').querySelector('.ans');
+        a.innerHTML = '<div class="explain pop-in">' + CLAY.svg(c.who, 54, { mood:o[2] >= 15 ? 'wow' : 'sad' }) + '<div>' + o[3] + '</div></div>';
+        if(o[4]) law(a); else nextBtn(a);
+      }); });
+    }
+    function nextBtn(a){ a.insertAdjacentHTML('beforeend', '<div class="btns mt"><button class="btn" type="button" id="nx">下一案 ▶</button></div>'); $('nx').addEventListener('click', function(){ k++; next(); }); }
+    function law(a){
+      var L = C5.shuffle(['野生動物保育法', '文化資產保存法', '森林法', '國家公園法']);
+      a.insertAdjacentHTML('beforeend', '<div class="q mt"><div class="qt">追加題：要把候鳥溼地劃為「<b>野生動物保護區</b>」，依據的是哪一部法？</div><div class="opts" id="lw">' + L.map(function(l){ return '<button type="button" class="opt">' + l + '</button>'; }).join('') + '</div></div>');
+      $('lw').querySelectorAll('.opt').forEach(function(b){ b.addEventListener('click', function(){
+        $('lw').querySelectorAll('.opt').forEach(function(x){ x.disabled = true; if(x.textContent === '野生動物保育法') x.classList.add('ok'); });
+        var ok = b.textContent === '野生動物保育法'; if(!ok) b.classList.add('ng'); add(ok ? 10 : 0); C5.sound.play(ok ? 'ok' : 'ng');
+        a.insertAdjacentHTML('beforeend', '<p class="tip">' + (ok ? '✔ ' : '✘ ') + '野生動物保護區依<b>野生動物保育法</b>；自然保留區依文化資產保存法、自然保護區依森林法、國家公園依國家公園法。</p>');
+        nextBtn(a);
+      }); });
+    }
+    next();
+  }
+
+  /* 第 2 關：國際公約配對 */
+  var CONV = [['拉姆薩公約（1971）', '保護重要的溼地'], ['華盛頓公約（1975）', '管制瀕危野生動植物的國際貿易'], ['蒙特婁議定書（1987）', '減少氟氯碳化物，保護臭氧層'], ['生物多樣性公約（1992）', '保育、永續利用、公平分享生物資源'], ['聯合國氣候變化綱要公約（1994 生效）', '穩定大氣中溫室氣體的濃度']];
+  function stage2(){
+    $('stage').textContent = '第 2 關：國際公約配對';
+    var L = C5.shuffle(CONV.map(function(c, i){ return i; })), R = C5.shuffle(CONV.map(function(c, i){ return i; })), pick = null, done = 0, wrong = 0;
+    $('game').innerHTML = '<div id="say"></div><p class="tip mt">先點左邊的公約，再點右邊它要做的事。</p><div class="match mt"><div class="col" id="cl">' + L.map(function(i){ return '<button type="button" class="opt" data-i="' + i + '">' + CONV[i][0] + '</button>'; }).join('') + '</div><div class="col" id="cr">' + R.map(function(i){ return '<button type="button" class="opt" data-i="' + i + '">' + CONV[i][1] + '</button>'; }).join('') + '</div></div><div class="ans"></div>';
+    C5.talk('say', [{ who:'ping', mood:'happy', t:'環境問題沒有國界，所以各國簽了<b>國際公約</b>一起努力。幫我把公約和它的目的配起來！' }]);
+    $('cl').querySelectorAll('.opt').forEach(function(b){ b.addEventListener('click', function(){ if(b.disabled) return; $('cl').querySelectorAll('.opt').forEach(function(x){ x.classList.remove('pick'); }); b.classList.add('pick'); pick = b; C5.sound.play('sel'); }); });
+    $('cr').querySelectorAll('.opt').forEach(function(b){ b.addEventListener('click', function(){
+      if(b.disabled) return; if(!pick){ C5.toast('先點左邊的公約'); return; }
+      if(pick.getAttribute('data-i') === b.getAttribute('data-i')){
+        [pick, b].forEach(function(x){ x.disabled = true; x.classList.remove('pick'); x.classList.add('ok'); }); add(wrong ? 3 : 6); wrong = 0; pick = null; done++; C5.sound.play('ok');
+        if(done === CONV.length){ $('game').querySelector('.ans').innerHTML = '<div class="explain pop-in">' + CLAY.svg('ping', 54, { mood:'wow' }) + '<div>全部配對完成！記得年代順序：溼地 1971 → 貿易 1975 → 臭氧層 1987 → 生物多樣性 1992 → 氣候 1994 生效。</div></div><div class="btns mt"><button class="btn" id="go3" type="button">▶ 第 3 關：5R 購物籃</button></div>'; $('go3').addEventListener('click', stage3); }
+      } else { wrong++; b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake'); C5.sound.play('ng'); if(M.practice()) C5.toast('「' + CONV[+pick.getAttribute('data-i')][0] + '」是要' + CONV[+pick.getAttribute('data-i')][1]); }
+    }); });
+  }
+
+  /* 第 3 關：5R 購物籃＋海鮮選擇 */
+  var R5 = [['Refuse 拒絕', '自備環保杯，拒絕店家給的一次性塑膠吸管'], ['Reduce 減量', '只買吃得完的份量，不囤積用不到的東西'], ['Reuse 重複使用', '把玻璃果醬罐洗乾淨，拿來裝文具'], ['Recycle 回收', '喝完的寶特瓶沖洗後分類，交給資源回收'], ['Recovery 再生利用', '廚餘做成堆肥，或垃圾焚化時回收熱能發電']];
+  function stage3(){
+    $('stage').textContent = '第 3 關：5R 購物籃';
+    var order = C5.shuffle(R5.map(function(r, i){ return i; })), k = 0;
+    function next(){
+      if(k >= order.length){ sea(); return; }
+      var i = order[k];
+      $('game').innerHTML = '<div id="say"></div><div class="case mt"><b>🧺 ' + (k + 1) + ' / 5　</b>' + R5[i][1] + '</div><p class="tip mt">這是 5R 的哪一個？</p><div class="basket" id="bk">' + R5.map(function(r, j){ return '<button type="button" class="btn ghost" data-j="' + j + '">' + r[0] + '</button>'; }).join('') + '</div><div class="ans"></div>';
+      C5.talk('say', [{ who:'bear', mood:'happy', t:'日常的消費選擇也會影響生物多樣性。把每個好習慣放進正確的 <b>5R</b> 籃子！' }]);
+      $('bk').querySelectorAll('.btn').forEach(function(b){ b.addEventListener('click', function(){
+        $('bk').querySelectorAll('.btn').forEach(function(x){ x.disabled = true; });
+        var ok = +b.getAttribute('data-j') === i; add(ok ? 5 : 0); C5.sound.play(ok ? 'ok' : 'ng'); if(ok) C5.squish(b); else b.classList.add('shake');
+        $('game').querySelector('.ans').innerHTML = '<div class="explain pop-in">' + CLAY.svg('bear', 54, { mood:ok ? 'wow' : 'think' }) + '<div>' + (ok ? '✔ ' : '✘ 答案是 ') + '<b>' + R5[i][0] + '</b>。</div></div><div class="btns mt"><button class="btn" type="button" id="nx">下一個 ▶</button></div>';
+        $('nx').addEventListener('click', function(){ k++; next(); });
+      }); });
+    }
+    next();
+  }
+  function sea(){
+    var O = C5.shuffle(['查《臺灣海鮮選擇指南》，優先選「建議食用」的海鮮', '挑最稀有、最大隻的魚，吃起來最特別', '只要便宜，什麼魚都可以大量買', '點魚翅湯請客才有面子']);
+    $('game').innerHTML = '<div class="q"><div class="qt">最後一題：全家要去吃海鮮，哪一種選法對海洋生物多樣性最友善？</div><div class="opts" id="o">' + O.map(function(o){ return '<button type="button" class="opt">' + o + '</button>'; }).join('') + '</div><div class="ans"></div></div>';
+    $('o').querySelectorAll('.opt').forEach(function(b){ b.addEventListener('click', function(){
+      var right = '查《臺灣海鮮選擇指南》，優先選「建議食用」的海鮮';
+      $('o').querySelectorAll('.opt').forEach(function(x){ x.disabled = true; if(x.textContent === right) x.classList.add('ok'); });
+      var ok = b.textContent === right; if(!ok) b.classList.add('ng'); add(ok ? 10 : 0); C5.sound.play(ok ? 'ok' : 'ng');
+      $('game').querySelector('.ans').innerHTML = '<div class="explain pop-in">' + CLAY.svg('ping', 54, { mood:ok ? 'wow' : 'think' }) + '<div>' + (ok ? '✔ ' : '✘ ') + '《臺灣海鮮選擇指南》依資源狀況、捕撈方式分類；少吃稀有、大型、生活史長的物種（例如鯊魚），能減少<b>過度利用</b>。</div></div><div class="btns mt"><button class="btn" type="button" id="nx">看成績 ▶</button></div>';
+      $('nx').addEventListener('click', end);
+    }); });
+  }
+  function end(){
+    $('game').innerHTML = ''; $('start').hidden = false; $('start').textContent = '▶ 再開一次議會';
+    GAME.finish({ game:'council', score:score, practice:M.practice(), el:$('end'), board:lb, who:'ping',
+      msg:'散會！得到 <b>' + score + '</b> 分。保育靠<b>保護區與法律、公民行動、國際合作</b>，還有每個人的日常選擇。', again:start });
+  }
+})();
+</script>
+</body>
+</html>
